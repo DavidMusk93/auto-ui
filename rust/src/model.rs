@@ -52,7 +52,7 @@ pub struct Classifier {
 }
 
 impl Classifier {
-    pub(crate) fn from_json(json: &str) -> Result<Self, String> {
+    pub fn from_json(json: &str) -> Result<Self, String> {
         let raw: ModelArtifactRaw =
             serde_json::from_str(json).map_err(|err| format!("invalid model JSON: {err}"))?;
         let feature_count = raw.feature_count.unwrap_or(raw.features.len());
