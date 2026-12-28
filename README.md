@@ -1,0 +1,105 @@
+# auto-ui
+
+Shared **Auto-UI** core for routing arbitrary Markdown/text blocks into lossless rich UI:
+a 113-feature extractor, text sanitizer, a 12-class block router and an 11-class
+code-language detector. One training pipeline and one model artifact, with
+TypeScript and Rust runtimes that share the same golden fixture.
+
+```text
+raw text / Markdown block
+          │
+          ▼
+  sanitizeAutoUiText            strip ANSI, controls, zero-width, CR, blank noise
+          │
+          ▼
+  113 integer features          layout / symbols / logs / diagrams / code cues / word-hash
+          │
+          ├── block model       12 classes x 40 trees, integer thresholds
+          └── language model    11 classes x 30 trees (word-hash masked)
+          │
+          ▼
+  product renderer              Relay DOM components / lark-agent Feishu Card 2.0
+          │
+          ▼
+  low confidence or invalid structure → lossless Markdown / code fallback
+```
+
+## Labels
+
+| Model | Labels |
+| --- | --- |
+| Block (12) | `prose`, `table`, `code`, `diff`, `log`, `diagram`, `kv`, `checklist`, `callout`, `chart-data`, `json`, `trace-noise` |
+| Language (11) | `rust`, `js`, `py`, `c`, `go`, `sh`, `sql`, `tla`, `json`, `html`, `java` |
+
+## Repository layout
+
+```text
+auto-ui/
+├── auto-ui-features.ts      canonical 113-feature extractor + labels
+├── auto-ui-core.ts          sanitizer + quantized tree inference
+├── auto-ui-model.ts         generated TS block model
+├── auto-ui-lang-model.ts    generated TS language model
+├── models/                  generated canonical JSON models for non-TS runtimes
+├── train/
+│   ├── train.mjs            deterministic trainer (TS + JSON + metrics + --check)
+│   ├── corpus.mjs           deterministic synthetic corpus
+│   ├── pack-features.mjs    pack labeled text.jsonl into feature rows (no raw text)
+│   └── data/real-features.jsonl.gz  anonymized real feature rows
+├── rust/                    standalone crate `auto-ui` (same contract + golden tests)
+├── tests/golden.json        cross-language golden vectors
+└── test/                    Node tests (model contract, golden parity, sanitizer)
+```
+
+## Consumers
+
+### TypeScript / browser
+
+Use as a git submodule inside your web source tree, then import:
+
+```js
+import { classifyAutoUiBlock, classifyCodeLanguage, sanitizeAutoUiText } from './vendor/auto-ui/auto-ui-core.js';
+```
+
+Relay embeds this repository at `web/src/lib/auto-ui` and maps labels to DOM
+components in `web/src/lib/markdown.ts`.
+
+### Rust
+
+```toml
+[dependencies]
+auto-ui = { path = "vendor/auto-ui/rust" }
+```
+
+```rust
+let prediction = auto_ui::classify_block(block);
+let lang = auto_ui::classify_code_language(block);
+let clean = auto_ui::sanitize_text(raw);
+```
+
+lark-agent embeds this repository at `vendor/auto-ui` and maps labels to Feishu
+Card 2.0 primitives in `src/render.rs`.
+
+## Use, validation and thresholds
+
+1. Call `sanitizeAutoUiText` before rendering.
+2. Classify each block with the block model; use the language model for code
+   fences when confidence ≥ 0.3.
+3. Your renderer owns a structural validator per label. Dispatch to a rich
+   component only when `confidence >= min_confidence(label)` **and** the
+   validator passes; otherwise fall back losslessly to Markdown/code.
+4. Thresholds are renderer policy: Relay uses `AUTO_UI_FENCE_MIN` /
+   `AUTO_UI_PROSE_MIN` in `markdown.ts`; lark-agent uses `min_confidence` plus
+   `validate_block` in `src/render.rs`. The model and sanitizer stay shared.
+
+## Build, test, retrain
+
+```bash
+npm ci
+npm run build                         # tsc -> dist/
+npm test                              # golden parity + sanitizer + model contract
+npm run check                         # deterministic retrain check + quality gates
+cargo test --manifest-path rust/Cargo.toml
+```
+
+See [TRAINING.md](TRAINING.md) for training your own Auto-UI model on a custom
+corpus or real feature rows.
