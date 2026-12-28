@@ -121,11 +121,15 @@
    ],
    "block": {
     "label": "prose",
-    "confidence": 0.999
+    "confidence": 0.999,
+    "margin": 0.998,
+    "entropy": 0.0034
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.8289
+    "confidence": 0.9519,
+    "margin": 0.9395,
+    "entropy": 0.1239
    }
   },
   {
@@ -248,11 +252,15 @@
    ],
    "block": {
     "label": "prose",
-    "confidence": 0.9996
+    "confidence": 0.9994,
+    "margin": 0.9989,
+    "entropy": 0.0025
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.709
+    "confidence": 0.9109,
+    "margin": 0.8848,
+    "entropy": 0.2011
    }
   },
   {
@@ -375,11 +383,15 @@
    ],
    "block": {
     "label": "table",
-    "confidence": 0.9999
+    "confidence": 0.9999,
+    "margin": 0.9998,
+    "entropy": 0.0006
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9106
+    "confidence": 0.972,
+    "margin": 0.965,
+    "entropy": 0.0777
    }
   },
   {
@@ -502,11 +514,15 @@
    ],
    "block": {
     "label": "table",
-    "confidence": 0.9999
+    "confidence": 0.9999,
+    "margin": 0.9999,
+    "entropy": 0.0004
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9206
+    "confidence": 0.9704,
+    "margin": 0.9601,
+    "entropy": 0.0801
    }
   },
   {
@@ -629,11 +645,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9996
+    "confidence": 0.9993,
+    "margin": 0.9989,
+    "entropy": 0.0029
    },
    "lang": {
     "label": "rust",
-    "confidence": 0.7463
+    "confidence": 0.9746,
+    "margin": 0.9509,
+    "entropy": 0.0533
    }
   },
   {
@@ -756,11 +776,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9974
+    "confidence": 0.9976,
+    "margin": 0.9957,
+    "entropy": 0.0077
    },
    "lang": {
     "label": "py",
-    "confidence": 0.9882
+    "confidence": 0.9975,
+    "margin": 0.9957,
+    "entropy": 0.0086
    }
   },
   {
@@ -883,11 +907,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9468
+    "confidence": 0.9388,
+    "margin": 0.8867,
+    "entropy": 0.105
    },
    "lang": {
     "label": "js",
-    "confidence": 0.7945
+    "confidence": 0.8869,
+    "margin": 0.7753,
+    "entropy": 0.1517
    }
   },
   {
@@ -1010,11 +1038,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.994
+    "confidence": 0.9918,
+    "margin": 0.9851,
+    "entropy": 0.022
    },
    "lang": {
     "label": "c",
-    "confidence": 0.9863
+    "confidence": 0.9952,
+    "margin": 0.994,
+    "entropy": 0.0172
    }
   },
   {
@@ -1137,11 +1169,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9959
+    "confidence": 0.9953,
+    "margin": 0.9912,
+    "entropy": 0.0135
    },
    "lang": {
     "label": "go",
-    "confidence": 0.9914
+    "confidence": 0.9991,
+    "margin": 0.999,
+    "entropy": 0.0037
    }
   },
   {
@@ -1264,11 +1300,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.6685
+    "confidence": 0.8265,
+    "margin": 0.6724,
+    "entropy": 0.2211
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9914
+    "confidence": 0.9991,
+    "margin": 0.9989,
+    "entropy": 0.0038
    }
   },
   {
@@ -1391,11 +1431,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.8495
+    "confidence": 0.8735,
+    "margin": 0.7496,
+    "entropy": 0.1602
    },
    "lang": {
     "label": "sql",
-    "confidence": 0.9931
+    "confidence": 0.9993,
+    "margin": 0.9992,
+    "entropy": 0.0029
    }
   },
   {
@@ -1517,12 +1561,16 @@
     104
    ],
    "block": {
-    "label": "code",
-    "confidence": 0.4731
+    "label": "prose",
+    "confidence": 0.4663,
+    "margin": 0.035,
+    "entropy": 0.4706
    },
    "lang": {
     "label": "tla",
-    "confidence": 0.988
+    "confidence": 0.9986,
+    "margin": 0.998,
+    "entropy": 0.0054
    }
   },
   {
@@ -1645,11 +1693,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9689
+    "confidence": 0.9361,
+    "margin": 0.8753,
+    "entropy": 0.1028
    },
    "lang": {
     "label": "html",
-    "confidence": 0.989
+    "confidence": 0.9986,
+    "margin": 0.9981,
+    "entropy": 0.0057
    }
   },
   {
@@ -1772,11 +1824,539 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.6753
+    "confidence": 0.7012,
+    "margin": 0.4043,
+    "entropy": 0.2516
    },
    "lang": {
     "label": "java",
-    "confidence": 0.9897
+    "confidence": 0.9989,
+    "margin": 0.9986,
+    "entropy": 0.0045
+   }
+  },
+  {
+   "name": "code_java_override",
+   "text": "@Override\npublic void run() {\n    System.out.println(\"ok\");\n}",
+   "features": [
+    143,
+    65,
+    7,
+    15,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    64,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    35,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    191,
+    0,
+    20,
+    0,
+    10,
+    0,
+    0,
+    0,
+    5,
+    0,
+    0,
+    0,
+    64,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    191,
+    96,
+    0,
+    0,
+    0,
+    0,
+    0,
+    96,
+    0,
+    0,
+    0,
+    96,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    96,
+    96,
+    0,
+    136
+   ],
+   "block": {
+    "label": "code",
+    "confidence": 0.9966,
+    "margin": 0.9935,
+    "entropy": 0.0098
+   },
+   "lang": {
+    "label": "java",
+    "confidence": 0.9992,
+    "margin": 0.999,
+    "entropy": 0.0035
+   }
+  },
+  {
+   "name": "code_java_list",
+   "text": "import java.util.List;\npublic class Main { List<String> rows = new ArrayList<>(); }",
+   "features": [
+    153,
+    44,
+    21,
+    30,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    18,
+    0,
+    0,
+    39,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    7,
+    0,
+    0,
+    4,
+    0,
+    0,
+    7,
+    0,
+    0,
+    0,
+    255,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    128,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    255,
+    74,
+    104,
+    0,
+    0,
+    0,
+    74,
+    0,
+    0,
+    74,
+    74,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    74,
+    74,
+    0,
+    74,
+    0,
+    0,
+    0,
+    104,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    74
+   ],
+   "block": {
+    "label": "code",
+    "confidence": 0.9949,
+    "margin": 0.9915,
+    "entropy": 0.0155
+   },
+   "lang": {
+    "label": "java",
+    "confidence": 0.9968,
+    "margin": 0.9947,
+    "entropy": 0.0108
+   }
+  },
+  {
+   "name": "code_js_import",
+   "text": "import { readFileSync } from 'node:fs';\nexport async function run() { return await Promise.resolve(1); }",
+   "features": [
+    161,
+    44,
+    26,
+    32,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    28,
+    0,
+    0,
+    0,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    11,
+    0,
+    6,
+    0,
+    3,
+    0,
+    6,
+    0,
+    0,
+    0,
+    255,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    128,
+    128,
+    0,
+    0,
+    0,
+    255,
+    0,
+    0,
+    0,
+    128,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    74,
+    74,
+    0,
+    0,
+    0,
+    0,
+    0,
+    74,
+    74,
+    0,
+    0,
+    104,
+    0,
+    74,
+    0,
+    0,
+    0,
+    74,
+    104,
+    74,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    74
+   ],
+   "block": {
+    "label": "code",
+    "confidence": 0.9951,
+    "margin": 0.9911,
+    "entropy": 0.0141
+   },
+   "lang": {
+    "label": "sh",
+    "confidence": 0.7649,
+    "margin": 0.5384,
+    "entropy": 0.2489
+   }
+  },
+  {
+   "name": "code_py_class",
+   "text": "class Worker:\n    def run(self):\n        return None",
+   "features": [
+    137,
+    56,
+    8,
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    170,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    15,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    255,
+    0,
+    15,
+    0,
+    0,
+    0,
+    15,
+    0,
+    0,
+    0,
+    0,
+    0,
+    255,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    255,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    96,
+    0,
+    96,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    136,
+    0,
+    0,
+    0,
+    96,
+    0,
+    0,
+    0,
+    136
+   ],
+   "block": {
+    "label": "code",
+    "confidence": 0.9973,
+    "margin": 0.9949,
+    "entropy": 0.0084
+   },
+   "lang": {
+    "label": "py",
+    "confidence": 0.9977,
+    "margin": 0.9961,
+    "entropy": 0.0081
    }
   },
   {
@@ -1899,11 +2479,15 @@
    ],
    "block": {
     "label": "diff",
-    "confidence": 0.9993
+    "confidence": 0.9992,
+    "margin": 0.9985,
+    "entropy": 0.0027
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9633
+    "confidence": 0.9953,
+    "margin": 0.9943,
+    "entropy": 0.0169
    }
   },
   {
@@ -2026,11 +2610,15 @@
    ],
    "block": {
     "label": "log",
-    "confidence": 0.9861
+    "confidence": 0.9815,
+    "margin": 0.9639,
+    "entropy": 0.039
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.8635
+    "confidence": 0.9536,
+    "margin": 0.9427,
+    "entropy": 0.12
    }
   },
   {
@@ -2153,11 +2741,15 @@
    ],
    "block": {
     "label": "diagram",
-    "confidence": 0.9996
+    "confidence": 0.9997,
+    "margin": 0.9995,
+    "entropy": 0.0011
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.61
+    "confidence": 0.7526,
+    "margin": 0.7067,
+    "entropy": 0.4614
    }
   },
   {
@@ -2280,11 +2872,15 @@
    ],
    "block": {
     "label": "kv",
-    "confidence": 0.9769
+    "confidence": 0.9628,
+    "margin": 0.9319,
+    "entropy": 0.0717
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.7413
+    "confidence": 0.8733,
+    "margin": 0.8474,
+    "entropy": 0.2682
    }
   },
   {
@@ -2407,11 +3003,15 @@
    ],
    "block": {
     "label": "checklist",
-    "confidence": 0.9686
+    "confidence": 0.9752,
+    "margin": 0.9647,
+    "entropy": 0.0601
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.4096
+    "confidence": 0.5702,
+    "margin": 0.3432,
+    "entropy": 0.5921
    }
   },
   {
@@ -2534,11 +3134,15 @@
    ],
    "block": {
     "label": "checklist",
-    "confidence": 0.8261
+    "confidence": 0.7977,
+    "margin": 0.7117,
+    "entropy": 0.3122
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.7433
+    "confidence": 0.9308,
+    "margin": 0.9145,
+    "entropy": 0.1657
    }
   },
   {
@@ -2661,11 +3265,15 @@
    ],
    "block": {
     "label": "callout",
-    "confidence": 0.9996
+    "confidence": 0.9997,
+    "margin": 0.9995,
+    "entropy": 0.001
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9286
+    "confidence": 0.9858,
+    "margin": 0.9818,
+    "entropy": 0.0441
    }
   },
   {
@@ -2788,11 +3396,15 @@
    ],
    "block": {
     "label": "chart-data",
-    "confidence": 0.9991
+    "confidence": 0.9993,
+    "margin": 0.999,
+    "entropy": 0.0027
    },
    "lang": {
     "label": "json",
-    "confidence": 0.9894
+    "confidence": 0.9984,
+    "margin": 0.998,
+    "entropy": 0.0061
    }
   },
   {
@@ -2915,11 +3527,15 @@
    ],
    "block": {
     "label": "chart-data",
-    "confidence": 0.9994
+    "confidence": 0.9994,
+    "margin": 0.9989,
+    "entropy": 0.0023
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.4332
+    "confidence": 0.4851,
+    "margin": 0.2719,
+    "entropy": 0.6662
    }
   },
   {
@@ -3042,11 +3658,15 @@
    ],
    "block": {
     "label": "json",
-    "confidence": 0.9992
+    "confidence": 0.9993,
+    "margin": 0.9987,
+    "entropy": 0.0024
    },
    "lang": {
     "label": "json",
-    "confidence": 0.9849
+    "confidence": 0.9976,
+    "margin": 0.9967,
+    "entropy": 0.0089
    }
   },
   {
@@ -3169,11 +3789,15 @@
    ],
    "block": {
     "label": "json",
-    "confidence": 0.9431
+    "confidence": 0.934,
+    "margin": 0.8684,
+    "entropy": 0.0993
    },
    "lang": {
     "label": "json",
-    "confidence": 0.9903
+    "confidence": 0.9987,
+    "margin": 0.9984,
+    "entropy": 0.0052
    }
   },
   {
@@ -3296,11 +3920,15 @@
    ],
    "block": {
     "label": "trace-noise",
-    "confidence": 0.9973
+    "confidence": 0.9975,
+    "margin": 0.995,
+    "entropy": 0.0074
    },
    "lang": {
     "label": "json",
-    "confidence": 0.9868
+    "confidence": 0.998,
+    "margin": 0.9973,
+    "entropy": 0.0074
    }
   },
   {
@@ -3423,11 +4051,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.5894
+    "confidence": 0.5798,
+    "margin": 0.2442,
+    "entropy": 0.4355
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9112
+    "confidence": 0.9765,
+    "margin": 0.9735,
+    "entropy": 0.069
    }
   },
   {
@@ -3550,11 +4182,15 @@
    ],
    "block": {
     "label": "prose",
-    "confidence": 0.9197
+    "confidence": 0.8533,
+    "margin": 0.786,
+    "entropy": 0.2739
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.871
+    "confidence": 0.9718,
+    "margin": 0.9643,
+    "entropy": 0.0779
    }
   },
   {
@@ -3677,11 +4313,15 @@
    ],
    "block": {
     "label": "prose",
-    "confidence": 0.9995
+    "confidence": 0.9995,
+    "margin": 0.9991,
+    "entropy": 0.0022
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.7475
+    "confidence": 0.9058,
+    "margin": 0.8762,
+    "entropy": 0.2136
    }
   },
   {
@@ -3804,11 +4444,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.4937
+    "confidence": 0.537,
+    "margin": 0.1592,
+    "entropy": 0.4403
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.2554
+    "confidence": 0.3225,
+    "margin": 0.0205,
+    "entropy": 0.7891
    }
   }
  ],

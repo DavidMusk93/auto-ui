@@ -27,6 +27,10 @@ const samples = [
   ['code_tla', 'MODULE Counter\nEXTENDS Naturals\nVARIABLES x\nInit == x = 0'],
   ['code_html', '<div class="card"><span>hello</span></div>'],
   ['code_java', 'public class Main { public static void main(String[] args) { System.out.println("hi"); } }'],
+  ['code_java_override', '@Override\npublic void run() {\n    System.out.println("ok");\n}'],
+  ['code_java_list', 'import java.util.List;\npublic class Main { List<String> rows = new ArrayList<>(); }'],
+  ['code_js_import', "import { readFileSync } from 'node:fs';\nexport async function run() { return await Promise.resolve(1); }"],
+  ['code_py_class', 'class Worker:\n    def run(self):\n        return None'],
   ['diff', 'diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1,2 +1,2 @@\n-old line\n+new line'],
   ['log', '2026-12-27 12:00:01 INFO job 30249 started\n2026-12-27 12:00:02 WARN latency high\n2026-12-27 12:00:03 ERROR timeout'],
   ['diagram', '┌──────────────┐\n│ Lark event   │\n└──────┬───────┘\n       │\n       ▼\n┌──────────────┐\n│ gateway      │\n└──────────────┘'],
@@ -51,8 +55,8 @@ const golden = samples.map(([name, text]) => {
     name,
     text,
     features: extractAutoUiFeatures(text),
-    block: { label: b.label, confidence: b.confidence },
-    lang: { label: l.lang, confidence: l.confidence },
+    block: { label: b.label, confidence: b.confidence, margin: b.margin, entropy: b.entropy },
+    lang: { label: l.lang, confidence: l.confidence, margin: l.margin, entropy: l.entropy },
   };
 });
 const payload = {

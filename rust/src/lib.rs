@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 use crate::model::{Classifier, Prediction};
 
@@ -141,14 +141,22 @@ regex_static!(
 );
 regex_static!(
     KW_JS_A_RE,
-    r"\b(?:const |let |var |function |export |=>|require\(|console\.|new [A-Z])"
+    r"\b(?:const |let |var |function |export |async |await |interface |type |readonly |=>|require\(|console\.|document\.|window\.|Promise<|new [A-Z])"
 );
-regex_static!(KW_JS_B_RE, r":\s*(?:string|number|boolean)\b");
+regex_static!(
+    KW_JS_B_RE,
+    r#":\s*(?:string|number|boolean)\b|import\s+\{[^}]+\}\s+from\s+['\"]"#
+);
 regex_static!(
     KW_PY_A_RE,
     r"^\s*(?:def |class |import |from .* import |async def |@\w+)"
 );
 regex_static!(KW_PY_B_RE, r"\b(?:self|None|True|False|print\(|len\()");
+regex_static!(PY_SEMI_RE, r";\s*$");
+regex_static!(
+    JAVA_ANNOTATION_RE,
+    r"^@(?:Override|Deprecated|SuppressWarnings|FunctionalInterface|Nullable|NotNull)\b"
+);
 regex_static!(
     KW_C_RE,
     r"^#include|^#define|^#pragma|\b(?:uint\d+_t|int\d+_t|size_t|malloc|printf|struct |typedef|NULL)\b"
@@ -176,7 +184,7 @@ regex_static!(
 );
 regex_static!(
     KW_JAVA_RE,
-    r"\b(?:public|private|protected)\s+(?:final\s+)?(?:class|interface|void|static|int|String)|\bSystem\.out\b|\b(?:extends|implements)\s+[A-Z]|\bString\[\]"
+    r"\b(?:public|private|protected)\s+(?:final\s+)?(?:class|interface|record|enum|void|static|int|long|boolean|double|String|[A-Z]\w*)|\bSystem\.out\b|\bimport\s+java\.|\bpackage\s+[a-z][a-z0-9_.]*;|@Override\b|\bthrows\s+[A-Z]|\b(?:extends|implements)\s+[A-Z]|\bString\[\]|\b(?:List|Map|Set|Optional|ArrayList|HashMap)"
 );
 regex_static!(JSON_SHAPE_A_RE, r#""\s*:"#);
 regex_static!(JSON_SHAPE_B_RE, r#"^\s*\[\s*[{\["\d-]"#);
@@ -634,7 +642,9 @@ pub fn extract_features(raw: &str) -> Vec<u8> {
         if KW_JS_A_RE.is_match(t) || KW_JS_B_RE.is_match(t) {
             kw_js += 1;
         }
-        if KW_PY_A_RE.is_match(line) || KW_PY_B_RE.is_match(t) {
+        if (KW_PY_A_RE.is_match(line) && !PY_SEMI_RE.is_match(t) && !JAVA_ANNOTATION_RE.is_match(t))
+            || KW_PY_B_RE.is_match(t)
+        {
             kw_py += 1;
         }
         if KW_C_RE.is_match(t) {
@@ -847,13 +857,51 @@ pub fn extract_features(raw: &str) -> Vec<u8> {
 pub struct AutoUiPrediction {
     pub label: String,
     pub confidence: f32,
+    pub margin: f32,
+    pub entropy: f32,
     pub probabilities: Vec<f32>,
 }
 
+fn round4(value: f64) -> f32 {
+    ((value * 10000.0).round() / 10000.0) as f32
+}
+
 fn to_auto(prediction: Prediction) -> AutoUiPrediction {
+    let n = prediction.probabilities.len();
+    let mut best_prob = 0.0f64;
+    let mut best_idx = 0usize;
+    for (idx, prob) in prediction.probabilities.iter().enumerate() {
+        let p = f64::from(*prob);
+        if p > best_prob {
+            best_prob = p;
+            best_idx = idx;
+        }
+    }
+    let second_prob = prediction
+        .probabilities
+        .iter()
+        .enumerate()
+        .filter(|(idx, _)| *idx != best_idx)
+        .map(|(_, prob)| f64::from(*prob))
+        .fold(0.0f64, f64::max);
+    let mut entropy = 0.0f64;
+    for prob in &prediction.probabilities {
+        let p = f64::from(*prob);
+        if p > 1e-12 {
+            entropy -= p * p.ln();
+        }
+    }
+    let max_entropy = f64::from((n.max(2) as f32).ln());
+    let normalized = if max_entropy > 0.0 {
+        (entropy / max_entropy).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     AutoUiPrediction {
         label: prediction.label,
         confidence: prediction.confidence,
+        margin: round4((best_prob - second_prob).max(0.0)),
+        entropy: round4(normalized),
         probabilities: prediction.probabilities,
     }
 }
@@ -862,6 +910,8 @@ fn fallback(label: &str) -> AutoUiPrediction {
     AutoUiPrediction {
         label: label.to_string(),
         confidence: 0.0,
+        margin: 0.0,
+        entropy: 0.0,
         probabilities: Vec::new(),
     }
 }
@@ -1186,11 +1236,12 @@ mod tests {
     struct GoldenPred {
         label: String,
         confidence: f32,
+        margin: f32,
+        entropy: f32,
     }
 
     fn golden() -> GoldenFile {
-        serde_json::from_str(include_str!("../../tests/golden.json"))
-            .expect("golden fixture JSON")
+        serde_json::from_str(include_str!("../../tests/golden.json")).expect("golden fixture JSON")
     }
 
     #[test]
@@ -1224,6 +1275,16 @@ mod tests {
                 block.confidence,
                 sample.block.confidence
             );
+            assert!(
+                (block.margin - sample.block.margin).abs() < 0.002,
+                "block margin {}",
+                sample.name
+            );
+            assert!(
+                (block.entropy - sample.block.entropy).abs() < 0.002,
+                "block entropy {}",
+                sample.name
+            );
             let lang = classify_code_language(&sample.text);
             assert_eq!(lang.label, sample.lang.label, "lang label {}", sample.name);
             assert!(
@@ -1232,6 +1293,16 @@ mod tests {
                 sample.name,
                 lang.confidence,
                 sample.lang.confidence
+            );
+            assert!(
+                (lang.margin - sample.lang.margin).abs() < 0.002,
+                "lang margin {}",
+                sample.name
+            );
+            assert!(
+                (lang.entropy - sample.lang.entropy).abs() < 0.002,
+                "lang entropy {}",
+                sample.name
             );
         }
     }

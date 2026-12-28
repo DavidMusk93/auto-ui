@@ -44,9 +44,13 @@ test('golden fixture matches features, predictions and sanitizer exactly', () =>
     const block = classifyAutoUiBlock(sample.text);
     assert.equal(block.label, sample.block.label, `block label ${sample.name}`);
     assert.ok(Math.abs(block.confidence - sample.block.confidence) < 0.002, `block confidence ${sample.name}`);
+    assert.ok(Math.abs(block.margin - sample.block.margin) < 0.002, `block margin ${sample.name}`);
+    assert.ok(Math.abs(block.entropy - sample.block.entropy) < 0.002, `block entropy ${sample.name}`);
     const lang = classifyCodeLanguage(sample.text);
     assert.equal(lang.lang, sample.lang.label, `lang label ${sample.name}`);
     assert.ok(Math.abs(lang.confidence - sample.lang.confidence) < 0.002, `lang confidence ${sample.name}`);
+    assert.ok(Math.abs(lang.margin - sample.lang.margin) < 0.002, `lang margin ${sample.name}`);
+    assert.ok(Math.abs(lang.entropy - sample.lang.entropy) < 0.002, `lang entropy ${sample.name}`);
   }
   const last = golden.samples[golden.samples.length - 1];
   assert.equal(sanitizeAutoUiText(last.text), golden.sanitize);
