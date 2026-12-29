@@ -1,5 +1,13 @@
 # auto-ui
 
+## Goal
+
+Structured, clearly layered, and WYSIWYG: what the user sees is what the data says.
+Every block is rendered losslessly into the right rich component, with a safe
+Markdown/code fallback on low confidence or invalid structure.
+
+## Purpose
+
 Shared **Auto-UI** core for routing arbitrary Markdown/text blocks into lossless rich UI:
 a 113-feature extractor, text sanitizer, a 12-class block router and an 11-class
 code-language detector. One training pipeline and one model artifact, with
