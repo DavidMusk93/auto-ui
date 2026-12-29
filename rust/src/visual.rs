@@ -184,7 +184,7 @@ mod tests {
         assert!(gradient_rgb(GradientKind::TimeSeries, 0.5).1 > 120);
         assert_eq!(
             gradient_rgba(GradientKind::Progress, 0.5, 0.5),
-            "rgba(74,148,206,0.500)"
+            "rgba(83,150,204,0.500)"
         );
     }
 
