@@ -49,7 +49,9 @@ pub fn clamp_unit(value: f32) -> f32 {
 }
 
 fn lerp(a: u8, b: u8, t: f32) -> u8 {
-    (f32::from(a) + (f32::from(b) - f32::from(a)) * t).round().clamp(0.0, 255.0) as u8
+    (f32::from(a) + (f32::from(b) - f32::from(a)) * t)
+        .round()
+        .clamp(0.0, 255.0) as u8
 }
 
 /// Interpolate a semantic gradient stop at `t`.
@@ -62,7 +64,11 @@ pub fn gradient_rgb(kind: GradientKind, t: f32) -> (u8, u8, u8) {
         if t <= t1 {
             let span = (t1 - t0).max(1e-6);
             let local = ((t - t0) / span).clamp(0.0, 1.0);
-            return (lerp(c0.0, c1.0, local), lerp(c0.1, c1.1, local), lerp(c0.2, c1.2, local));
+            return (
+                lerp(c0.0, c1.0, local),
+                lerp(c0.1, c1.1, local),
+                lerp(c0.2, c1.2, local),
+            );
         }
     }
     stops.last().map(|(_, color)| *color).unwrap_or((0, 0, 0))
@@ -127,7 +133,9 @@ pub fn sparkline_cells(values: &[f32], width: usize) -> Vec<GradientCell> {
     let mut out = Vec::with_capacity(width);
     for index in 0..width {
         let start = index * values.len() / width;
-        let end = ((index + 1) * values.len() / width).max(start + 1).min(values.len());
+        let end = ((index + 1) * values.len() / width)
+            .max(start + 1)
+            .min(values.len());
         let bucket = &values[start..end];
         let value = if bucket.is_empty() {
             values[values.len().saturating_sub(1)]
@@ -173,7 +181,10 @@ mod tests {
         assert_eq!(gradient_hex(GradientKind::Progress, f32::NAN), "#0071e3");
         assert_eq!(gradient_hex(GradientKind::Alert, 2.0), "#ff3b30");
         assert!(gradient_rgb(GradientKind::TimeSeries, 0.5).1 > 80);
-        assert_eq!(gradient_rgba(GradientKind::Progress, 0.5, 0.5), "rgba(45,168,230,0.500)");
+        assert_eq!(
+            gradient_rgba(GradientKind::Progress, 0.5, 0.5),
+            "rgba(45,168,230,0.500)"
+        );
     }
 
     #[test]
@@ -184,8 +195,14 @@ mod tests {
         assert_eq!(cells[0].glyph, '█');
         assert_eq!(cells[9].glyph, '░');
         assert!(cells.last().unwrap().t == 1.0);
-        assert_eq!(progress_cells(-1.0, 4).iter().filter(|c| c.filled).count(), 0);
-        assert_eq!(progress_cells(2.0, 4).iter().filter(|c| c.filled).count(), 4);
+        assert_eq!(
+            progress_cells(-1.0, 4).iter().filter(|c| c.filled).count(),
+            0
+        );
+        assert_eq!(
+            progress_cells(2.0, 4).iter().filter(|c| c.filled).count(),
+            4
+        );
         assert_eq!(progress_cells(0.5, 0).len(), 1);
         assert_eq!(progress_cells(f32::NAN, 1024).len(), 64);
     }
