@@ -14,20 +14,21 @@ pub enum GradientKind {
 impl GradientKind {
     fn stops(self) -> &'static [(f32, (u8, u8, u8))] {
         match self {
+            // Calm, low-saturation ramps that map to restrained native palettes.
             Self::Progress => &[
-                (0.0, (0x00, 0x71, 0xe3)),
-                (0.55, (0x32, 0xad, 0xe6)),
-                (1.0, (0x34, 0xc7, 0x59)),
+                (0.0, (0x7f, 0xa8, 0xc9)),
+                (0.55, (0x4f, 0x94, 0xcc)),
+                (1.0, (0x00, 0x71, 0xe3)),
             ],
             Self::TimeSeries => &[
-                (0.0, (0x5e, 0x5c, 0xe6)),
-                (0.5, (0x00, 0x71, 0xe3)),
-                (1.0, (0x30, 0xb0, 0xc7)),
+                (0.0, (0x9a, 0x9e, 0xa6)),
+                (0.5, (0x6c, 0x9f, 0xc4)),
+                (1.0, (0x00, 0x71, 0xe3)),
             ],
             Self::Alert => &[
-                (0.0, (0xff, 0x9f, 0x0a)),
-                (0.55, (0xff, 0x9f, 0x0a)),
-                (1.0, (0xff, 0x3b, 0x30)),
+                (0.0, (0xd9, 0xa0, 0x66)),
+                (0.55, (0xcf, 0x7a, 0x6a)),
+                (1.0, (0xc2, 0x4a, 0x4a)),
             ],
         }
     }
@@ -176,14 +177,14 @@ mod tests {
 
     #[test]
     fn gradient_interpolates_and_clamps() {
-        assert_eq!(gradient_hex(GradientKind::Progress, 0.0), "#0071e3");
-        assert_eq!(gradient_hex(GradientKind::Progress, 1.0), "#34c759");
-        assert_eq!(gradient_hex(GradientKind::Progress, f32::NAN), "#0071e3");
-        assert_eq!(gradient_hex(GradientKind::Alert, 2.0), "#ff3b30");
-        assert!(gradient_rgb(GradientKind::TimeSeries, 0.5).1 > 80);
+        assert_eq!(gradient_hex(GradientKind::Progress, 0.0), "#7fa8c9");
+        assert_eq!(gradient_hex(GradientKind::Progress, 1.0), "#0071e3");
+        assert_eq!(gradient_hex(GradientKind::Progress, f32::NAN), "#7fa8c9");
+        assert_eq!(gradient_hex(GradientKind::Alert, 2.0), "#c24a4a");
+        assert!(gradient_rgb(GradientKind::TimeSeries, 0.5).1 > 120);
         assert_eq!(
             gradient_rgba(GradientKind::Progress, 0.5, 0.5),
-            "rgba(45,168,230,0.500)"
+            "rgba(74,148,206,0.500)"
         );
     }
 
