@@ -236,36 +236,25 @@ const CRITICAL_TERMS: &[&str] = &[
     "故障",
     "失败",
     "报错",
-    "错误",
     "崩溃",
     "阻塞",
     "中断",
     "不可用",
     "丢失",
     "数据丢失",
-    "超时",
-    "异常",
-    "风险",
-    "告警",
-    "降级",
-    "回滚",
-    "溢出",
     "坏账",
+    "致命",
     "critical",
     "fatal",
     "failure",
     "failed",
-    "error",
     "blocked",
     "blockage",
     "corrupt",
     "outage",
     "incident",
     "broken",
-    "down",
     "panic",
-    "timeout",
-    "overflow",
     "crash",
     "loss",
 ];
@@ -277,9 +266,16 @@ const WARNING_TERMS: &[&str] = &[
     "退化",
     "缓慢",
     "偏高",
-    "延迟",
     "待确认",
     "未完成",
+    "错误",
+    "异常",
+    "风险",
+    "告警",
+    "降级",
+    "回滚",
+    "溢出",
+    "超时",
     "pending",
     "warning",
     "warn",
@@ -291,26 +287,23 @@ const WARNING_TERMS: &[&str] = &[
     "flaky",
     "canary",
     "partial",
+    "error",
+    "timeout",
+    "overflow",
 ];
 const POSITIVE_TERMS: &[&str] = &[
     "收益",
     "提升",
     "改善",
     "成功",
-    "完成",
     "恢复",
     "通过",
     "解决",
     "正常",
     "优化",
-    "增长",
     "降低",
     "下降",
     "减少",
-    "节省",
-    "加速",
-    "稳定",
-    "可用",
     "已修复",
     "变快",
     "gain",
@@ -331,8 +324,8 @@ const POSITIVE_TERMS: &[&str] = &[
     "wins",
 ];
 const INFO_TERMS: &[&str] = &[
-    "方案", "背景", "说明", "详情", "数据", "指标", "计划", "变更", "进展", "摘要", "配置", "info",
-    "summary", "details", "context", "plan", "metrics", "data", "config", "note",
+    "方案", "背景", "说明", "详情", "指标", "计划", "变更", "进展", "摘要", "配置", "info",
+    "summary", "details", "context", "plan", "config", "note",
 ];
 const NEGATIONS: &[&str] = &[
     "无异常",
@@ -374,17 +367,15 @@ pub fn classify_tone(text: &str) -> Tone {
     let warning = matched_terms(&lowered, WARNING_TERMS);
     let positive = matched_terms(&lowered, POSITIVE_TERMS);
     let info = matched_terms(&lowered, INFO_TERMS);
-    let critical_score = critical * 3;
-    let warning_score = warning * 2;
-    let positive_score = positive * 2;
-    let info_score = info;
-    if critical_score > 0 && critical_score >= positive_score && critical_score >= warning_score {
+    // Hard severity wins; explicit positive wins over soft warning words such
+    // as "error rate reduced"; warning beats purely informational context.
+    if critical > 0 {
         Tone::Critical
-    } else if positive_score > 0 && positive_score >= warning_score {
+    } else if positive > 0 {
         Tone::Positive
-    } else if warning_score > 0 {
+    } else if warning > 0 {
         Tone::Warning
-    } else if info_score > 0 {
+    } else if info > 0 {
         Tone::Info
     } else {
         Tone::Neutral
@@ -421,6 +412,9 @@ mod tests {
         assert_eq!(classify_tone("No errors in service log"), Tone::Neutral);
         assert_eq!(classify_tone("无异常，服务正常"), Tone::Positive);
         assert_eq!(classify_tone("plain neutral line"), Tone::Neutral);
+        assert_eq!(classify_tone("元数据持续增长且存在风险"), Tone::Warning);
+        assert_eq!(classify_tone("错误率下降 50%，收益明显"), Tone::Positive);
+        assert_eq!(classify_tone("详情：配置说明"), Tone::Info);
         let critical = Tone::Critical.colors();
         assert_eq!(critical.accent_light, "#b42318");
         assert_eq!(critical.paper_light, "#fbeeef");
