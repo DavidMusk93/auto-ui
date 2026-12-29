@@ -46,7 +46,7 @@ auto-ui/
 │   ├── pack-features.mjs    pack labeled text.jsonl into feature rows (no raw text)
 │   └── data/real-features.jsonl.gz  anonymized real feature rows
 ├── rust/                    standalone crate `auto-ui` (same contract + golden tests)
-│   └── src/visual.rs        gradient progress bars + time-series sparkline cells
+│   └── src/visual.rs        gradient progress bars, sparkline cells + semantic tone palette
 ├── tests/golden.json        cross-language golden vectors
 └── test/                    Node tests (model contract, golden parity, sanitizer)
 ```
@@ -78,7 +78,10 @@ let clean = auto_ui::sanitize_text(raw);
 ```
 
 lark-agent embeds this repository at `vendor/auto-ui` and maps labels to Feishu
-Card 2.0 primitives in `src/render.rs`.
+Card 2.0 primitives in `src/render.rs`. `auto_ui::visual::classify_tone` also
+chooses semantic accent/paper colors (Neutral/Info/Positive/Warning/Critical)
+so severe issues and good benefits get different low-saturation colors without
+the renderer picking section colors by index.
 
 ## Use, validation and thresholds
 

@@ -171,9 +171,262 @@ pub fn sparkline(values: &[f32], width: usize) -> String {
         .collect()
 }
 
+/// Semantic tone chosen by Auto-UI from text content. Product renderers map
+/// the tone's accent/paper colors onto their native card tokens instead of
+/// picking section colors by index.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tone {
+    Neutral,
+    Info,
+    Positive,
+    Warning,
+    Critical,
+}
+
+/// Low-saturation accent + paper palette for a semantic tone. Light/dark
+/// values are hex colors owned by Auto-UI so every renderer stays consistent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ToneColors {
+    pub accent_light: &'static str,
+    pub accent_dark: &'static str,
+    pub paper_light: &'static str,
+    pub paper_dark: &'static str,
+}
+
+impl Tone {
+    pub fn colors(self) -> ToneColors {
+        match self {
+            Self::Neutral => ToneColors {
+                accent_light: "#1d1d1f",
+                accent_dark: "#f5f5f7",
+                paper_light: "#f9fafa",
+                paper_dark: "#28282b",
+            },
+            Self::Info => ToneColors {
+                accent_light: "#3b6ea8",
+                accent_dark: "#80aadc",
+                paper_light: "#e8edf3",
+                paper_dark: "#212a36",
+            },
+            Self::Positive => ToneColors {
+                accent_light: "#177f76",
+                accent_dark: "#6cbeb5",
+                paper_light: "#edf6f4",
+                paper_dark: "#20302e",
+            },
+            Self::Warning => ToneColors {
+                accent_light: "#a9651f",
+                accent_dark: "#d9a066",
+                paper_light: "#f8f1e7",
+                paper_dark: "#332b22",
+            },
+            Self::Critical => ToneColors {
+                accent_light: "#b42318",
+                accent_dark: "#e58b84",
+                paper_light: "#fbeeef",
+                paper_dark: "#3a2426",
+            },
+        }
+    }
+}
+
+const CRITICAL_TERMS: &[&str] = &[
+    "严重",
+    "致命",
+    "故障",
+    "失败",
+    "报错",
+    "错误",
+    "崩溃",
+    "阻塞",
+    "中断",
+    "不可用",
+    "丢失",
+    "数据丢失",
+    "超时",
+    "异常",
+    "风险",
+    "告警",
+    "降级",
+    "回滚",
+    "溢出",
+    "坏账",
+    "critical",
+    "fatal",
+    "failure",
+    "failed",
+    "error",
+    "blocked",
+    "blockage",
+    "corrupt",
+    "outage",
+    "incident",
+    "broken",
+    "down",
+    "panic",
+    "timeout",
+    "overflow",
+    "crash",
+    "loss",
+];
+const WARNING_TERMS: &[&str] = &[
+    "警告",
+    "注意",
+    "待处理",
+    "隐患",
+    "退化",
+    "缓慢",
+    "偏高",
+    "延迟",
+    "待确认",
+    "未完成",
+    "pending",
+    "warning",
+    "warn",
+    "degraded",
+    "risk",
+    "slow",
+    "elevated",
+    "todo",
+    "flaky",
+    "canary",
+    "partial",
+];
+const POSITIVE_TERMS: &[&str] = &[
+    "收益",
+    "提升",
+    "改善",
+    "成功",
+    "完成",
+    "恢复",
+    "通过",
+    "解决",
+    "正常",
+    "优化",
+    "增长",
+    "降低",
+    "下降",
+    "减少",
+    "节省",
+    "加速",
+    "稳定",
+    "可用",
+    "已修复",
+    "变快",
+    "gain",
+    "benefit",
+    "improved",
+    "improve",
+    "success",
+    "succeeded",
+    "completed",
+    "passed",
+    "recovered",
+    "resolved",
+    "healthy",
+    "faster",
+    "reduced",
+    "saved",
+    "win",
+    "wins",
+];
+const INFO_TERMS: &[&str] = &[
+    "方案", "背景", "说明", "详情", "数据", "指标", "计划", "变更", "进展", "摘要", "配置", "info",
+    "summary", "details", "context", "plan", "metrics", "data", "config", "note",
+];
+const NEGATIONS: &[&str] = &[
+    "无异常",
+    "无错误",
+    "无失败",
+    "无风险",
+    "无告警",
+    "没有错误",
+    "没有异常",
+    "没有失败",
+    "未失败",
+    "未报错",
+    "no error",
+    "no errors",
+    "no failure",
+    "no failures",
+    "0 errors",
+    "0 failures",
+    "not failed",
+    "zero errors",
+];
+
+fn matched_terms(text: &str, terms: &[&str]) -> usize {
+    terms
+        .iter()
+        .filter(|term| text.contains(**term))
+        .take(3)
+        .count()
+}
+
+/// Classify text into a semantic tone. Input is lowercased and explicit
+/// negations ("no errors", "无异常") are removed before matching.
+pub fn classify_tone(text: &str) -> Tone {
+    let mut lowered = text.to_lowercase();
+    for negation in NEGATIONS {
+        lowered = lowered.replace(negation, " ");
+    }
+    let critical = matched_terms(&lowered, CRITICAL_TERMS);
+    let warning = matched_terms(&lowered, WARNING_TERMS);
+    let positive = matched_terms(&lowered, POSITIVE_TERMS);
+    let info = matched_terms(&lowered, INFO_TERMS);
+    let critical_score = critical * 3;
+    let warning_score = warning * 2;
+    let positive_score = positive * 2;
+    let info_score = info;
+    if critical_score > 0 && critical_score >= positive_score && critical_score >= warning_score {
+        Tone::Critical
+    } else if positive_score > 0 && positive_score >= warning_score {
+        Tone::Positive
+    } else if warning_score > 0 {
+        Tone::Warning
+    } else if info_score > 0 {
+        Tone::Info
+    } else {
+        Tone::Neutral
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tone_classifier_distinguishes_critical_positive_and_neutral() {
+        assert_eq!(
+            classify_tone("严重：旧队列阻塞导致写入失败，需立即回滚"),
+            Tone::Critical
+        );
+        assert_eq!(
+            classify_tone("Critical: write path blocked by queue overflow; roll back now"),
+            Tone::Critical
+        );
+        assert_eq!(
+            classify_tone("收益：延迟下降 35%，吞吐提升 20%，等待明显改善"),
+            Tone::Positive
+        );
+        assert_eq!(
+            classify_tone("Benefit: latency reduced 35% and throughput improved 20%"),
+            Tone::Positive
+        );
+        assert_eq!(
+            classify_tone("Warning: latency elevated, partial results pending"),
+            Tone::Warning
+        );
+        assert_eq!(classify_tone("详情：配置说明与指标"), Tone::Info);
+        assert_eq!(classify_tone("No errors in service log"), Tone::Neutral);
+        assert_eq!(classify_tone("无异常，服务正常"), Tone::Positive);
+        assert_eq!(classify_tone("plain neutral line"), Tone::Neutral);
+        let critical = Tone::Critical.colors();
+        assert_eq!(critical.accent_light, "#b42318");
+        assert_eq!(critical.paper_light, "#fbeeef");
+        assert_eq!(Tone::Positive.colors().accent_light, "#177f76");
+        assert_eq!(Tone::Info.colors().accent_light, "#3b6ea8");
+    }
 
     #[test]
     fn gradient_interpolates_and_clamps() {
