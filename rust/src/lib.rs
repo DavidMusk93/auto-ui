@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 use crate::model::{Classifier, Prediction};
 
 pub mod model;
+pub mod visual;
 
 const BLOCK_MODEL: &str = include_str!("../../models/auto-ui-model.json");
 const LANG_MODEL: &str = include_str!("../../models/auto-ui-lang-model.json");

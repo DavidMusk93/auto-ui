@@ -46,6 +46,7 @@ auto-ui/
 │   ├── pack-features.mjs    pack labeled text.jsonl into feature rows (no raw text)
 │   └── data/real-features.jsonl.gz  anonymized real feature rows
 ├── rust/                    standalone crate `auto-ui` (same contract + golden tests)
+│   └── src/visual.rs        gradient progress bars + time-series sparkline cells
 ├── tests/golden.json        cross-language golden vectors
 └── test/                    Node tests (model contract, golden parity, sanitizer)
 ```
