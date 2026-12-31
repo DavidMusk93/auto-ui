@@ -276,6 +276,6 @@ export function autoUiModelInfo(): {
     langPolicy: 'classifyLangByCode',
     linkPolicy: 'classifyLinkByCode',
     linkLayoutPolicy: 'classifyLinkLayoutByCode',
-    policySourceBytes: 22063,
+    policySourceBytes: 22112,
   };
 }

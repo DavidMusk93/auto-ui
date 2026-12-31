@@ -106,8 +106,8 @@ test('link permission policy separates public and restricted links', () => {
 });
 
 test('link layout policy keeps text and button on one inline row', () => {
-  assert.equal(classifyLinkLayout('- velox_stream MR：[https://code.byted.org/x](https://code.byted.org/x)').label, 'inline');
-  assert.equal(classifyLinkLayout('详见 https://example.com/status 与详细说明。').label, 'inline');
+  assert.equal(classifyLinkLayout('- velox_stream MR：[https://code.byted.org/x](https://code.byted.org/x)').label, 'inline_compact');
+  assert.equal(classifyLinkLayout('详见 https://example.com/status 与详细说明。').label, 'inline_compact');
   assert.equal(classifyLinkLayout('https://example.com/docs').label, 'standalone');
   assert.equal(classifyLinkLayout('[查看 MR !1](https://code.byted.org/x)').label, 'standalone');
   assert.equal(classifyLinkLayout('- [https://example.com/docs](https://example.com/docs)').label, 'standalone');

@@ -216,8 +216,8 @@ function isRestrictedHost(host: string): boolean {
 
 /**
  * Pure-code two-class link layout policy (`AUTO_UI_LINK_LAYOUT_LABELS`):
- *   inline      - surrounding text exists; render the button after the text on
- *                 the same row (no line break)
+ *   inline_compact - surrounding text exists; render text and button adjacent
+ *                    on the same row (both auto width, tight gap, no line break)
  *   standalone  - link-only line; render the button alone
  */
 export function classifyLinkLayoutByCode(raw: string): CodePolicyPrediction<AutoUiLinkLayoutLabel> {
@@ -232,7 +232,7 @@ export function classifyLinkLayoutByCode(raw: string): CodePolicyPrediction<Auto
   rest = rest.replace(/[\s:：,，;；、.。!！?？·•|]+/g, '');
   const hasText = /[A-Za-z0-9\u3400-\u9fff]/.test(rest);
   if (hasText) {
-    return { label: 'inline', confidence: 0.96, margin: 0.92, reason: 'text_with_link' };
+    return { label: 'inline_compact', confidence: 0.96, margin: 0.92, reason: 'text_with_link_compact' };
   }
   return { label: 'standalone', confidence: 0.96, margin: 0.92, reason: 'link_only' };
 }

@@ -18,7 +18,7 @@ const input = arg('--input');
 const label = arg('--label');
 const note = arg('--note');
 const allowed = {
-  link_layout: ['inline', 'standalone'],
+  link_layout: ['inline_compact', 'standalone'],
   link_permission: ['public', 'restricted'],
 };
 if (!allowed[kind] || !input || !allowed[kind].includes(label)) {

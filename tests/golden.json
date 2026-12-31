@@ -4558,18 +4558,18 @@
   {
    "name": "inline_bullet",
    "text": "- velox_stream MR：[https://code.byted.org/tide/stream_engine/merge_requests/3283](https://code.byted.org/tide/stream_engine/merge_requests/3283)",
-   "label": "inline",
+   "label": "inline_compact",
    "confidence": 0.96,
    "margin": 0.92,
-   "reason": "text_with_link"
+   "reason": "text_with_link_compact"
   },
   {
    "name": "inline_prose",
    "text": "详见 https://example.com/status 与详细说明。",
-   "label": "inline",
+   "label": "inline_compact",
    "confidence": 0.96,
    "margin": 0.92,
-   "reason": "text_with_link"
+   "reason": "text_with_link_compact"
   },
   {
    "name": "standalone_md",
@@ -4598,10 +4598,10 @@
   {
    "name": "inline_colon",
    "text": "文档：<https://docs.rs/tokio>",
-   "label": "inline",
+   "label": "inline_compact",
    "confidence": 0.96,
    "margin": 0.92,
-   "reason": "text_with_link"
+   "reason": "text_with_link_compact"
   }
  ],
  "sanitize": "red text\nline2\n\nline3"

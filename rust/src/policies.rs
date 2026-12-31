@@ -788,8 +788,8 @@ regex_static!(
 );
 regex_static!(LAYOUT_BULLET_RE, r"^\s*(?:[-*+]|\d+[.)])\s+");
 
-/// Pure-code two-class link layout policy: `inline` (button after text on the
-/// same row) vs `standalone` (link-only line).
+/// Pure-code two-class link layout policy: `inline_compact` (text + button
+/// adjacent on the same row) vs `standalone` (link-only line).
 pub fn classify_link_layout_by_code(raw: &str) -> PolicyPrediction {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
@@ -809,10 +809,10 @@ pub fn classify_link_layout_by_code(raw: &str) -> PolicyPrediction {
         .any(|ch| ch.is_ascii_alphanumeric() || ('\u{3400}'..='\u{9fff}').contains(&ch));
     if has_text {
         PolicyPrediction {
-            label: "inline",
+            label: "inline_compact",
             confidence: 0.96,
             margin: 0.92,
-            reason: "text_with_link".to_string(),
+            reason: "text_with_link_compact".to_string(),
         }
     } else {
         PolicyPrediction {

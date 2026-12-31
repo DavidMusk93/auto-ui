@@ -925,7 +925,7 @@ const LANG_LABELS: &[&str] = &[
     "rust", "js", "py", "c", "go", "sh", "sql", "tla", "json", "html", "java",
 ];
 const LINK_LABELS: &[&str] = &["public", "restricted"];
-const LINK_LAYOUT_LABELS: &[&str] = &["inline", "standalone"];
+const LINK_LAYOUT_LABELS: &[&str] = &["inline_compact", "standalone"];
 
 pub fn classify_block(raw: &str) -> AutoUiPrediction {
     let prediction = policies::classify_block_by_code(raw);

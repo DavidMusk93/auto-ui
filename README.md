@@ -41,7 +41,7 @@ raw text / Markdown block
 | Block (12) | `prose`, `table`, `code`, `diff`, `log`, `diagram`, `kv`, `checklist`, `callout`, `chart-data`, `json`, `trace-noise` |
 | Language (11) | `rust`, `js`, `py`, `c`, `go`, `sh`, `sql`, `tla`, `json`, `html`, `java` |
 | Link permission (2) | `public`, `restricted` (internal/code/private host → requires developer audience) |
-| Link layout (2) | `inline` (button after text on same row, no line break), `standalone` (button only) |
+| Link layout (2) | `inline_compact` (text + button adjacent on same row, auto widths, tight 2px gap, no line break), `standalone` (button only) |
 
 ## Repository layout
 
@@ -130,7 +130,7 @@ renderer patch:
 ```bash
 npm run ui-correction -- --kind link_layout \
   --input "- MR：[https://code.byted.org/x](https://code.byted.org/x)" \
-  --label inline --note "button follows text on the same row"
+  --label inline_compact --note "compact adjacent row, no line break"
 npm run check
 ```
 

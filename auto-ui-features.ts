@@ -421,6 +421,6 @@ export type AutoUiCodeLang = (typeof AUTO_UI_CODE_LANGS)[number];
 export const AUTO_UI_LINK_LABELS = ['public', 'restricted'] as const;
 export type AutoUiLinkLabel = (typeof AUTO_UI_LINK_LABELS)[number];
 
-/** Link layout classes: `inline` puts the button after surrounding text on the same row; `standalone` is button-only. */
-export const AUTO_UI_LINK_LAYOUT_LABELS = ['inline', 'standalone'] as const;
+/** Link layout classes: `inline_compact` puts text and button adjacent on the same row (auto widths, tight gap); `standalone` is button-only. */
+export const AUTO_UI_LINK_LAYOUT_LABELS = ['inline_compact', 'standalone'] as const;
 export type AutoUiLinkLayoutLabel = (typeof AUTO_UI_LINK_LAYOUT_LABELS)[number];

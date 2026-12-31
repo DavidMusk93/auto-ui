@@ -961,7 +961,7 @@ export function generateLinkCorpus({ seed = 20261228, trainPerFamily = 12, holdo
 
 /* ----------------------- link layout corpus ----------------------- */
 
-export const LINK_LAYOUT_LABELS = ['inline', 'standalone'];
+export const LINK_LAYOUT_LABELS = ['inline_compact', 'standalone'];
 
 export function generateLinkLayoutCorpus({ seed = 20261229, trainPerFamily = 16, holdoutPerFamily = 12 } = {}) {
   const train = [];
@@ -978,7 +978,7 @@ export function generateLinkLayoutCorpus({ seed = 20261229, trainPerFamily = 16,
       const url = isHoldout ? `https://docs.rs/crate/${n}` : `https://example.com/doc/${n}`;
       const md = `[open ${n}](${url})`;
       let text;
-      if (label === 'inline') {
+      if (label === 'inline_compact') {
         text = rng.pick([
           `- MR ${n}：${md}`,
           `See ${url} for details.`,
