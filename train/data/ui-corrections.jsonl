@@ -15,3 +15,4 @@
 {"kind": "table_layout", "input": "| 对象 | 观测结果 |\n| --- | --- |\n| Job 148 | 52/52 workers |", "label": "kv_rows", "note": "2-col table must put its header row inside the grid, not as loose text"}
 {"kind": "table_layout", "input": "| 场景 | Base | Delta | 校验结果 |\n| --- | --- | --- | --- |\n| 大库 | 113s | 47s | 通过 |", "label": "native_table", "note": "3-4 col native Card table with real header columns"}
 {"kind": "table_layout", "input": "| 项 | A | B | C | D | E | F |\n| --- | --- | --- | --- | --- | --- | --- |\n| x | 1 | 2 | 3 | 4 | 5 | 6 |", "label": "row_cards", "note": "5+ cols become per-row labelled cards to avoid ambiguous wide tables"}
+{"kind": "progress_stage", "input": "bash · timeout 30 ssh -o BatchMode=yes host 'ls -la /tmp/*.sh'", "label": "research", "note": "traex stdout command_execution events must feed the grounded progress summary action"}
