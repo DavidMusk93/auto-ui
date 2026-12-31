@@ -926,6 +926,7 @@ const LANG_LABELS: &[&str] = &[
 ];
 const LINK_LABELS: &[&str] = &["public", "restricted"];
 const LINK_LAYOUT_LABELS: &[&str] = &["inline_compact", "standalone"];
+const PROGRESS_STAGE_LABELS: &[&str] = &["research", "modify", "verify", "other"];
 
 pub fn classify_block(raw: &str) -> AutoUiPrediction {
     let prediction = policies::classify_block_by_code(raw);
@@ -943,6 +944,17 @@ pub struct LinkPrediction {
     pub confidence: f32,
     pub margin: f32,
     pub reason: String,
+}
+
+/// Classify execution progress stage (`research`/`modify`/`verify`/`other`).
+pub fn classify_progress_stage(raw: &str) -> LinkPrediction {
+    let prediction = policies::classify_progress_stage_by_code(raw);
+    LinkPrediction {
+        label: prediction.label.to_string(),
+        confidence: round4(prediction.confidence),
+        margin: round4(prediction.margin.clamp(0.0, 1.0)),
+        reason: prediction.reason,
+    }
 }
 
 /// Concise header title (<=24 CJK / 48 ASCII chars) from Markdown lead text.
@@ -980,6 +992,7 @@ pub fn model_info() -> Value {
         "langLabels": LANG_LABELS,
         "linkLabels": LINK_LABELS,
         "linkLayoutLabels": LINK_LAYOUT_LABELS,
+        "progressStageLabels": PROGRESS_STAGE_LABELS,
         "features": FEATURE_COUNT,
         "wordHashStart": WORD_HASH_START,
         "blockPolicyLoaded": true,
@@ -1264,7 +1277,19 @@ mod tests {
         #[serde(rename = "linkLayout")]
         link_layout: Vec<GoldenLinkLayout>,
         titles: Vec<GoldenTitle>,
+        #[serde(rename = "progressStages")]
+        progress_stages: Vec<GoldenProgressStage>,
         sanitize: String,
+    }
+
+    #[derive(Deserialize)]
+    struct GoldenProgressStage {
+        name: String,
+        text: String,
+        label: String,
+        confidence: f32,
+        margin: f32,
+        reason: String,
     }
 
     #[derive(Deserialize)]
@@ -1451,6 +1476,35 @@ mod tests {
                 title, sample.expected,
                 "concise title {} ({})",
                 sample.name, sample.input
+            );
+        }
+    }
+
+    #[test]
+    fn progress_stage_policy_matches_golden_vectors() {
+        let golden = golden();
+        assert!(golden.progress_stages.len() >= 4);
+        for sample in &golden.progress_stages {
+            let prediction = classify_progress_stage(&sample.text);
+            assert_eq!(
+                prediction.label, sample.label,
+                "progress stage {} ({})",
+                sample.name, sample.text
+            );
+            assert!(
+                (prediction.confidence - sample.confidence).abs() < 0.002,
+                "progress confidence {}",
+                sample.name
+            );
+            assert!(
+                (prediction.margin - sample.margin).abs() < 0.002,
+                "progress margin {}",
+                sample.name
+            );
+            assert_eq!(
+                prediction.reason, sample.reason,
+                "progress reason {}",
+                sample.name
             );
         }
     }

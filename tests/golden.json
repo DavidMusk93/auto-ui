@@ -4631,5 +4631,63 @@
    "expected": "Fix link button layout so it follows text"
   }
  ],
+ "progressStages": [
+  {
+   "name": "research_rg",
+   "text": "bash · cd flowkit && rg -n \"falcon|prometheus\" src docs",
+   "label": "research",
+   "confidence": 0.93,
+   "margin": 0.86,
+   "reason": "search_or_read"
+  },
+  {
+   "name": "research_nmem",
+   "text": "nmem_memory_search · query 权限",
+   "label": "research",
+   "confidence": 0.93,
+   "margin": 0.86,
+   "reason": "search_or_read"
+  },
+  {
+   "name": "modify_edit",
+   "text": "edit · src/render.rs",
+   "label": "modify",
+   "confidence": 0.95,
+   "margin": 0.9,
+   "reason": "edit_or_write"
+  },
+  {
+   "name": "modify_shell",
+   "text": "bash · cat > .tmp/out.txt <<'EOF'",
+   "label": "modify",
+   "confidence": 0.95,
+   "margin": 0.9,
+   "reason": "edit_or_write"
+  },
+  {
+   "name": "verify_cargo",
+   "text": "bash · cargo test --offline --locked",
+   "label": "verify",
+   "confidence": 0.94,
+   "margin": 0.88,
+   "reason": "test_or_build"
+  },
+  {
+   "name": "verify_bench",
+   "text": "bash · ./cf_run.sh abc test_udfs",
+   "label": "other",
+   "confidence": 0.85,
+   "margin": 0.7,
+   "reason": "other_tool"
+  },
+  {
+   "name": "other_remote",
+   "text": "bash · ssh d2 hostname",
+   "label": "other",
+   "confidence": 0.85,
+   "margin": 0.7,
+   "reason": "other_tool"
+  }
+ ],
  "sanitize": "red text\nline2\n\nline3"
 }

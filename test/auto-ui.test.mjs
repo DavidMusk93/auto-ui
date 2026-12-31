@@ -9,6 +9,7 @@ import {
   classifyCodeLanguage,
   classifyLinkPermission,
   classifyLinkLayout,
+  classifyProgressStage,
   conciseTitle,
   sanitizeAutoUiText,
   autoUiModelInfo,
@@ -20,6 +21,7 @@ import {
   AUTO_UI_CODE_LANGS,
   AUTO_UI_LINK_LABELS,
   AUTO_UI_LINK_LAYOUT_LABELS,
+  AUTO_UI_PROGRESS_STAGE_LABELS,
 } from '../dist/auto-ui-features.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -36,6 +38,7 @@ test('pure-code policies expose shared labels and feature contract', () => {
   assert.deepEqual(info.langLabels, [...AUTO_UI_CODE_LANGS]);
   assert.deepEqual(info.linkLabels, [...AUTO_UI_LINK_LABELS]);
   assert.deepEqual(info.linkLayoutLabels, [...AUTO_UI_LINK_LAYOUT_LABELS]);
+  assert.deepEqual(info.progressStageLabels, [...AUTO_UI_PROGRESS_STAGE_LABELS]);
   assert.equal(info.linkPolicy, 'classifyLinkByCode');
   assert.equal(info.linkLayoutPolicy, 'classifyLinkLayoutByCode');
   assert.equal(info.features.length, 113);
@@ -81,6 +84,13 @@ test('golden fixture matches features, predictions and sanitizer exactly', () =>
   for (const sample of golden.titles) {
     assert.equal(conciseTitle(sample.input), sample.expected, `concise title ${sample.name}`);
   }
+  assert.ok(golden.progressStages.length >= 4);
+  for (const sample of golden.progressStages) {
+    const stage = classifyProgressStage(sample.text);
+    assert.equal(stage.label, sample.label, `progress stage ${sample.name}`);
+    assert.ok(Math.abs(stage.confidence - sample.confidence) < 0.002, `progress confidence ${sample.name}`);
+    assert.equal(stage.reason, sample.reason, `progress reason ${sample.name}`);
+  }
 });
 
 test('sanitizer strips ANSI/control/zero-width and normalizes blank lines', () => {
@@ -123,4 +133,13 @@ test('concise title policy compresses long lead sentences and keeps headings', (
   assert.equal(conciseTitle('# 渲染修复验收'), '渲染修复验收');
   assert.equal(conciseTitle('**归因结论**'), '归因结论');
   assert.ok([...conciseTitle('评估结论：该函数适合做成 标准内置 UDF，不适合做成插件 UDF。')].length <= 24);
+});
+
+
+test('progress stage policy reads actual tool detail', () => {
+  assert.equal(classifyProgressStage('bash · cd flowkit && rg -n falcon src').label, 'research');
+  assert.equal(classifyProgressStage('nmem_memory_search · query').label, 'research');
+  assert.equal(classifyProgressStage('edit · src/render.rs').label, 'modify');
+  assert.equal(classifyProgressStage('bash · cargo test --offline --locked').label, 'verify');
+  assert.equal(classifyProgressStage('bash · ssh d2 hostname').label, 'other');
 });

@@ -20,6 +20,7 @@ const note = arg('--note');
 const allowed = {
   link_layout: ['inline_compact', 'standalone'],
   link_permission: ['public', 'restricted'],
+  progress_stage: ['research', 'modify', 'verify', 'other'],
 };
 // title_policy labels are free-form expected concise titles (<=24 CJK chars).
 if ((!allowed[kind] && kind !== 'title_policy') || !input || !label || (allowed[kind] && !allowed[kind].includes(label))) {

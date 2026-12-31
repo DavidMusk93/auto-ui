@@ -893,6 +893,91 @@ regex_static!(LAYOUT_BULLET_RE, r"^\s*(?:[-*+]|\d+[.)])\s+");
 
 /// Pure-code two-class link layout policy: `inline_compact` (text + button
 /// adjacent on the same row) vs `standalone` (link-only line).
+/// Pure-code execution progress stage: research, modify, verify or other.
+pub fn classify_progress_stage_by_code(raw: &str) -> PolicyPrediction {
+    let lower = raw.trim().to_lowercase();
+    if lower.is_empty() {
+        return PolicyPrediction {
+            label: "other",
+            confidence: 0.8,
+            margin: 0.6,
+            reason: "empty".to_string(),
+        };
+    }
+    let tool = lower.split(" · ").next().unwrap_or("");
+    let has_word = |word: &str| {
+        lower
+            .split(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_' || ch == '-'))
+            .any(|token| token == word)
+    };
+    let modify = matches!(tool, "edit" | "write" | "patch" | "apply" | "multiedit")
+        || lower.contains("sed -i")
+        || lower.contains("cat >")
+        || lower.contains("tee ")
+        || lower.contains("apply_patch");
+    if modify {
+        return PolicyPrediction {
+            label: "modify",
+            confidence: 0.95,
+            margin: 0.9,
+            reason: "edit_or_write".to_string(),
+        };
+    }
+    let verify = [
+        "cargo",
+        "ctest",
+        "pytest",
+        "unittest",
+        "clippy",
+        "benchmark",
+        "lint",
+        "verify",
+        "build",
+        "test",
+    ]
+    .iter()
+    .any(|word| has_word(word))
+        || lower.contains("go test")
+        || lower.contains("npm test")
+        || lower.contains("make test")
+        || lower.contains("make check")
+        || lower.contains("--test");
+    if verify {
+        return PolicyPrediction {
+            label: "verify",
+            confidence: 0.94,
+            margin: 0.88,
+            reason: "test_or_build".to_string(),
+        };
+    }
+    let research_tool = [
+        "nmem", "obelisk", "read", "grep", "glob", "search", "fetch", "web", "ls",
+    ]
+    .iter()
+    .any(|name| tool.starts_with(name));
+    let research_word = [
+        "rg", "grep", "read", "cat", "head", "tail", "find", "ls", "query", "select", "nmem",
+        "obelisk",
+    ]
+    .iter()
+    .any(|word| has_word(word))
+        || lower.contains("sed -n");
+    if research_tool || research_word {
+        return PolicyPrediction {
+            label: "research",
+            confidence: 0.93,
+            margin: 0.86,
+            reason: "search_or_read".to_string(),
+        };
+    }
+    PolicyPrediction {
+        label: "other",
+        confidence: 0.85,
+        margin: 0.7,
+        reason: "other_tool".to_string(),
+    }
+}
+
 pub fn classify_link_layout_by_code(raw: &str) -> PolicyPrediction {
     let trimmed = raw.trim();
     if trimmed.is_empty() {

@@ -24,12 +24,14 @@ import {
   type AutoUiLinkLabel,
   AUTO_UI_LINK_LAYOUT_LABELS,
   type AutoUiLinkLayoutLabel,
+  AUTO_UI_PROGRESS_STAGE_LABELS,
+  type AutoUiProgressStage,
 } from './auto-ui-features.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_MODEL } from './auto-ui-model.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_LANG_MODEL } from './auto-ui-lang-model.js';
-import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode, conciseTitleByCode } from './auto-ui-policies.js';
+import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode, classifyProgressStageByCode, conciseTitleByCode } from './auto-ui-policies.js';
 
 type TreeNode = number[] | [number, number, TreeNode, TreeNode];
 
@@ -260,27 +262,46 @@ export function classifyLinkLayout(raw: unknown): AutoUiLinkLayoutPrediction {
   };
 }
 
+export type AutoUiProgressStagePrediction = {
+  label: AutoUiProgressStage;
+  confidence: number;
+  margin: number;
+  reason: string;
+};
+
+/** Classify execution progress stage from a full `tool · detail` string. */
+export function classifyProgressStage(raw: unknown): AutoUiProgressStagePrediction {
+  const result = classifyProgressStageByCode(String(raw ?? ''));
+  return {
+    label: result.label,
+    confidence: Math.round(Math.max(0, Math.min(0.9999, result.confidence)) * 10000) / 10000,
+    margin: Math.round(Math.max(0, Math.min(1, result.margin)) * 10000) / 10000,
+    reason: result.reason,
+  };
+}
+
 /** Concise header title (<=24 CJK / 48 ASCII chars) from Markdown lead text. */
 export function conciseTitle(raw: unknown, maxChars = 24): string {
   return conciseTitleByCode(String(raw ?? ''), maxChars);
 }
 
 export function autoUiModelInfo(): {
-  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[]; linkLabels: string[]; linkLayoutLabels: string[];
+  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[]; linkLabels: string[]; linkLayoutLabels: string[]; progressStageLabels: string[];
   blockPolicy: string; langPolicy: string; linkPolicy: string; linkLayoutPolicy: string; policySourceBytes: number;
 } {
   return {
     mode: 'pure-code',
-    version: 6,
+    version: 7,
     labels: LABELS.slice(),
     features: AUTO_UI_FEATURES.slice(),
     langLabels: LANG_LABELS.slice(),
     linkLabels: AUTO_UI_LINK_LABELS.slice(),
     linkLayoutLabels: AUTO_UI_LINK_LAYOUT_LABELS.slice(),
+    progressStageLabels: AUTO_UI_PROGRESS_STAGE_LABELS.slice(),
     blockPolicy: 'classifyBlockByCode',
     langPolicy: 'classifyLangByCode',
     linkPolicy: 'classifyLinkByCode',
     linkLayoutPolicy: 'classifyLinkLayoutByCode',
-    policySourceBytes: 23752,
+    policySourceBytes: 25049,
   };
 }

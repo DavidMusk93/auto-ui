@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const core = await import(pathToFileURL(join(root, 'dist', 'auto-ui-core.js')).href);
 const features = await import(pathToFileURL(join(root, 'dist', 'auto-ui-features.js')).href);
-const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, classifyLinkLayout, conciseTitle, sanitizeAutoUiText } = core;
+const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, classifyLinkLayout, classifyProgressStage, conciseTitle, sanitizeAutoUiText } = core;
 const { extractAutoUiFeatures } = features;
 
 const samples = [
@@ -97,12 +97,26 @@ const titleSamples = [
   ['english_long', 'Fix link button layout so it follows text without wrapping and keep compact spacing.'],
 ];
 const titles = titleSamples.map(([name, input]) => ({ name, input, expected: conciseTitle(input) }));
+const progressSamples = [
+  ['research_rg', 'bash · cd flowkit && rg -n "falcon|prometheus" src docs'],
+  ['research_nmem', 'nmem_memory_search · query 权限'],
+  ['modify_edit', 'edit · src/render.rs'],
+  ['modify_shell', "bash · cat > .tmp/out.txt <<'EOF'"],
+  ['verify_cargo', 'bash · cargo test --offline --locked'],
+  ['verify_bench', 'bash · ./cf_run.sh abc test_udfs'],
+  ['other_remote', 'bash · ssh d2 hostname'],
+];
+const progressStages = progressSamples.map(([name, text]) => {
+  const p = classifyProgressStage(text);
+  return { name, text, label: p.label, confidence: p.confidence, margin: p.margin, reason: p.reason };
+});
 const payload = {
   source: 'auto-ui',
   samples: golden,
   links,
   linkLayout,
   titles,
+  progressStages,
   sanitize: sanitizeAutoUiText(samples[samples.length - 1][1]),
 };
 writeFileSync(join(root, 'tests', 'golden.json'), JSON.stringify(payload, null, 1) + '\n');

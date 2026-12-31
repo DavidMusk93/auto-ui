@@ -6,7 +6,7 @@
 //   1. `classifyBlockByCode(text)` — 12-class UI block router
 //   2. `classifyLangByCode(text)`  — 11-class code-language detector
 
-import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel, AutoUiLinkLayoutLabel } from './auto-ui-features.js';
+import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel, AutoUiLinkLayoutLabel, AutoUiProgressStage } from './auto-ui-features.js';
 
 export interface CodePolicyPrediction<L extends string> {
   label: L;
@@ -405,4 +405,24 @@ export function classifyLangByCode(raw: string): CodePolicyPrediction<AutoUiCode
     margin: Math.round(marginRaw * 10000) / 10000,
     reason: `code_score=${bestScore}_vs_${Math.max(0, secondScore)}`,
   };
+}
+
+/**
+ * Pure-code execution progress stage policy. Uses the full tool detail
+ * (`tool · args`) so `bash · rg ...` is research rather than generic shell.
+ */
+export function classifyProgressStageByCode(raw: string): CodePolicyPrediction<AutoUiProgressStage> {
+  const s = String(raw || '').trim().toLowerCase();
+  if (!s) return { label: 'other', confidence: 0.8, margin: 0.6, reason: 'empty' };
+  const tool = s.split(' · ')[0];
+  const modify = /(^|\b)(edit|write|patch|apply|multiedit)(\b|$)|sed\s+-i|cat\s*>|tee\s+|apply_patch/.test(s);
+  if (modify) return { label: 'modify', confidence: 0.95, margin: 0.9, reason: 'edit_or_write' };
+  const verify = /\b(?:cargo|ctest|pytest|unittest|go test|npm test|make (?:test|check|build)|clippy|benchmark|lint|verify|build|test)\b|--test\b|_test\b/.test(s);
+  if (verify) return { label: 'verify', confidence: 0.94, margin: 0.88, reason: 'test_or_build' };
+  if (/^(nmem|obelisk|read|grep|glob|search|fetch|web|ls)\b/.test(tool)
+    || /\b(?:rg|grep|read|cat|head|tail|sed -n|find|ls|query|select)\b/.test(s)
+    || /\b(nmem|obelisk)\b/.test(s)) {
+    return { label: 'research', confidence: 0.93, margin: 0.86, reason: 'search_or_read' };
+  }
+  return { label: 'other', confidence: 0.85, margin: 0.7, reason: 'other_tool' };
 }

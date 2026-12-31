@@ -424,3 +424,7 @@ export type AutoUiLinkLabel = (typeof AUTO_UI_LINK_LABELS)[number];
 /** Link layout classes: `inline_compact` puts text and button adjacent on the same row (auto widths, tight gap); `standalone` is button-only. */
 export const AUTO_UI_LINK_LAYOUT_LABELS = ['inline_compact', 'standalone'] as const;
 export type AutoUiLinkLayoutLabel = (typeof AUTO_UI_LINK_LAYOUT_LABELS)[number];
+
+/** Progress-stage classes used by execution progress cards. */
+export const AUTO_UI_PROGRESS_STAGE_LABELS = ['research', 'modify', 'verify', 'other'] as const;
+export type AutoUiProgressStage = (typeof AUTO_UI_PROGRESS_STAGE_LABELS)[number];
