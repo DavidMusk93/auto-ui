@@ -20,12 +20,14 @@ import {
   AUTO_UI_WORD_HASH_START,
   type AutoUiLabel,
   type AutoUiCodeLang,
+  AUTO_UI_LINK_LABELS,
+  type AutoUiLinkLabel,
 } from './auto-ui-features.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_MODEL } from './auto-ui-model.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_LANG_MODEL } from './auto-ui-lang-model.js';
-import { classifyBlockByCode, classifyLangByCode } from './auto-ui-policies.js';
+import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode } from './auto-ui-policies.js';
 
 type TreeNode = number[] | [number, number, TreeNode, TreeNode];
 
@@ -220,18 +222,38 @@ export function classifyCodeLanguage(raw: unknown): AutoUiPrediction & { lang: A
   return { ...prediction, lang: result.label };
 }
 
+export type AutoUiLinkPrediction = {
+  label: AutoUiLinkLabel;
+  confidence: number;
+  margin: number;
+  reason: string;
+};
+
+/** Classify whether a link needs developer permission (`restricted`) or is `public`. */
+export function classifyLinkPermission(raw: unknown): AutoUiLinkPrediction {
+  const result = classifyLinkByCode(String(raw ?? ''));
+  return {
+    label: result.label,
+    confidence: Math.round(Math.max(0, Math.min(0.9999, result.confidence)) * 10000) / 10000,
+    margin: Math.round(Math.max(0, Math.min(1, result.margin)) * 10000) / 10000,
+    reason: result.reason,
+  };
+}
+
 export function autoUiModelInfo(): {
-  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[];
-  blockPolicy: string; langPolicy: string; policySourceBytes: number;
+  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[]; linkLabels: string[];
+  blockPolicy: string; langPolicy: string; linkPolicy: string; policySourceBytes: number;
 } {
   return {
     mode: 'pure-code',
-    version: 3,
+    version: 4,
     labels: LABELS.slice(),
     features: AUTO_UI_FEATURES.slice(),
     langLabels: LANG_LABELS.slice(),
+    linkLabels: AUTO_UI_LINK_LABELS.slice(),
     blockPolicy: 'classifyBlockByCode',
     langPolicy: 'classifyLangByCode',
-    policySourceBytes: 17272,
+    linkPolicy: 'classifyLinkByCode',
+    policySourceBytes: 20827,
   };
 }

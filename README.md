@@ -9,9 +9,10 @@ Markdown/code fallback on low confidence or invalid structure.
 ## Purpose
 
 Shared **Auto-UI** core for routing arbitrary Markdown/text blocks into lossless rich UI:
-a 113-feature extractor, text sanitizer, a 12-class block router and an 11-class
-code-language detector. One training pipeline and one model artifact, with
-TypeScript and Rust runtimes that share the same golden fixture.
+a 113-feature extractor, text sanitizer, a 12-class block router, an 11-class
+code-language detector and a 2-class link-permission policy. One training
+pipeline and one model artifact, with TypeScript and Rust runtimes that share
+the same golden fixture.
 
 ```text
 raw text / Markdown block
@@ -23,7 +24,8 @@ raw text / Markdown block
   113 integer features          layout / symbols / logs / diagrams / code cues / word-hash
           │
           ├── block policy      12 classes: pure-code Heuristic-Learning rules (classifyBlockByCode)
-          └── language policy   11 classes: pure-code Heuristic-Learning rules (classifyLangByCode)
+          ├── language policy   11 classes: pure-code Heuristic-Learning rules (classifyLangByCode)
+          └── link policy       2 classes: pure-code Heuristic-Learning rules (classifyLinkByCode)
           │
           ▼
   product renderer              Relay DOM components / lark-agent Feishu Card 2.0
@@ -38,6 +40,7 @@ raw text / Markdown block
 | --- | --- |
 | Block (12) | `prose`, `table`, `code`, `diff`, `log`, `diagram`, `kv`, `checklist`, `callout`, `chart-data`, `json`, `trace-noise` |
 | Language (11) | `rust`, `js`, `py`, `c`, `go`, `sh`, `sql`, `tla`, `json`, `html`, `java` |
+| Link permission (2) | `public`, `restricted` (internal/code/private host → requires developer audience) |
 
 ## Repository layout
 
@@ -57,7 +60,7 @@ auto-ui/
 ├── rust/                    standalone crate `auto-ui` (same contract + golden tests)
 │   └── src/visual.rs        gradient progress bars, sparkline cells + semantic tone palette
 ├── tests/golden.json        cross-language golden vectors
-└── test/                    Node tests (model contract, golden parity, sanitizer)
+└── test/                    Node tests (model contract, golden parity, link policy, sanitizer)
 ```
 
 ## Consumers
@@ -83,6 +86,7 @@ auto-ui = { path = "vendor/auto-ui/rust" }
 ```rust
 let prediction = auto_ui::classify_block(block);
 let lang = auto_ui::classify_code_language(block);
+let link = auto_ui::classify_link_permission(url_or_link_text);
 let clean = auto_ui::sanitize_text(raw);
 ```
 

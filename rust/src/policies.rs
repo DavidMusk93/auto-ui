@@ -592,6 +592,189 @@ pub fn classify_block_by_code(raw: &str) -> PolicyPrediction {
     }
 }
 
+const LINK_RESTRICTED_DOMAINS: &[&str] = &[
+    "github.com",
+    "gitlab.com",
+    "bitbucket.org",
+    "byted.org",
+    "bytedance.net",
+    "bytedance.com",
+    "internal",
+    "corp",
+    "intranet",
+    "lan",
+    "local",
+    "localhost",
+    "home.arpa",
+];
+
+fn link_host_matches(host: &str, domain: &str) -> bool {
+    host == domain || host.ends_with(&format!(".{domain}"))
+}
+
+fn link_is_private_host(host: &str) -> bool {
+    if host.starts_with('[') && host.ends_with(']') {
+        let ip = &host[1..host.len() - 1];
+        return ip == "::1"
+            || ip.starts_with("fe80:")
+            || ip.starts_with("fc")
+            || ip.starts_with("fd")
+            || ip.starts_with("::ffff:");
+    }
+    let parts: Vec<&str> = host.split('.').collect();
+    if parts.len() == 4 && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit())) {
+        let octets: Vec<u16> = parts.iter().filter_map(|p| p.parse::<u16>().ok()).collect();
+        if octets.len() == 4 && octets.iter().all(|v| *v <= 255) {
+            let (a, b) = (octets[0], octets[1]);
+            return a == 0
+                || a == 10
+                || a == 127
+                || (a == 169 && b == 254)
+                || (a == 172 && (16..=31).contains(&b))
+                || (a == 192 && b == 168)
+                || (a == 100 && (64..=127).contains(&b));
+        }
+    }
+    false
+}
+
+regex_static!(
+    LINK_MD_RE,
+    r"\]\(\s*<?([^)\s>]+)>?\s*\)"
+);
+regex_static!(
+    LINK_SCHEME_RE,
+    r#"(?:^|[\s(<])([a-zA-Z][a-zA-Z0-9+.-]*://[^\s)>,"']+)"#
+);
+regex_static!(
+    LINK_MAILTO_RE,
+    r#"(?:^|[\s(<])(mailto:[^\s)>,"']+)"#
+);
+regex_static!(
+    LINK_URI_SCHEME_RE,
+    r"^([a-zA-Z][a-zA-Z0-9+.-]*)://"
+);
+
+/// Pure-code two-class link permission policy: `public` vs `restricted`.
+pub fn classify_link_by_code(raw: &str) -> PolicyPrediction {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return PolicyPrediction {
+            label: "restricted",
+            confidence: 0.7,
+            margin: 0.4,
+            reason: "empty_deny_default".to_string(),
+        };
+    }
+    let mut url = String::new();
+    if let Some(caps) = LINK_MD_RE.captures(trimmed) {
+        url = caps.get(1).map(|m| m.as_str().to_string()).unwrap_or_default();
+    } else {
+        if let Some(caps) = LINK_SCHEME_RE.captures(trimmed) {
+            url = caps
+                .get(1)
+                .map(|m| m.as_str().trim_end_matches(['.', ',', ';', ':', '!', '?']).to_string())
+                .unwrap_or_default();
+        }
+        if url.is_empty() {
+            if let Some(caps) = LINK_MAILTO_RE.captures(trimmed) {
+                url = caps.get(1).map(|m| m.as_str().to_string()).unwrap_or_default();
+            }
+        }
+    }
+    if url.is_empty() {
+        return PolicyPrediction {
+            label: "restricted",
+            confidence: 0.72,
+            margin: 0.44,
+            reason: "no_url_deny_default".to_string(),
+        };
+    }
+    let Some(scheme_caps) = LINK_URI_SCHEME_RE.captures(&url) else {
+        if url.to_ascii_lowercase().starts_with("mailto:") {
+            return PolicyPrediction {
+                label: "public",
+                confidence: 0.9,
+                margin: 0.8,
+                reason: "mailto_public".to_string(),
+            };
+        }
+        return PolicyPrediction {
+            label: "restricted",
+            confidence: 0.9,
+            margin: 0.8,
+            reason: "non_web_scheme".to_string(),
+        };
+    };
+    let scheme = scheme_caps
+        .get(1)
+        .map(|m| m.as_str().to_ascii_lowercase())
+        .unwrap_or_default();
+    if scheme != "http" && scheme != "https" {
+        return PolicyPrediction {
+            label: "restricted",
+            confidence: 0.92,
+            margin: 0.84,
+            reason: "non_http_scheme".to_string(),
+        };
+    }
+    let after_scheme = url.split_once("://").map(|(_, rest)| rest).unwrap_or("");
+    let mut authority = after_scheme
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+        .to_string();
+    if let Some(at) = authority.rfind('@') {
+        authority = authority[at + 1..].to_string();
+    }
+    let host = if authority.starts_with('[') {
+        match authority.find(']') {
+            Some(end) => authority[..=end].to_ascii_lowercase(),
+            None => authority.to_ascii_lowercase(),
+        }
+    } else {
+        authority
+            .split(':')
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase()
+    };
+    let host = host.trim_end_matches('.');
+    if host.is_empty() {
+        return PolicyPrediction {
+            label: "restricted",
+            confidence: 0.85,
+            margin: 0.7,
+            reason: "empty_host".to_string(),
+        };
+    }
+    if link_is_private_host(host) {
+        return PolicyPrediction {
+            label: "restricted",
+            confidence: 0.97,
+            margin: 0.94,
+            reason: "private_host".to_string(),
+        };
+    }
+    if LINK_RESTRICTED_DOMAINS
+        .iter()
+        .any(|domain| link_host_matches(host, domain))
+    {
+        return PolicyPrediction {
+            label: "restricted",
+            confidence: 0.97,
+            margin: 0.94,
+            reason: "code_or_internal_host".to_string(),
+        };
+    }
+    PolicyPrediction {
+        label: "public",
+        confidence: 0.96,
+        margin: 0.92,
+        reason: "public_host".to_string(),
+    }
+}
+
 pub fn classify_lang_by_code(raw: &str) -> PolicyPrediction {
     let s = raw.trim();
     if s.is_empty() {

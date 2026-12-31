@@ -10,7 +10,7 @@ your labeled blocks / code
           ▼
   train/pack-features.mjs       text -> 113 integer features (raw text discarded)
           │
-          ├── synthetic corpus  train/corpus.mjs (covers every label family)
+          ├── synthetic corpus  train/corpus.mjs (covers every label family + link permission hosts)
           └── real feature rows my-features.jsonl[.gz]
           │
           ▼
@@ -36,7 +36,7 @@ Define labeled text blocks as JSONL:
 {"text":"fn main() { println!(\"hi\"); }","label":"rust","kind":"l","split":"holdout"}
 ```
 
-- `kind: "b"` uses the 12 block labels; `kind: "l"` uses the 11 code-language labels.
+- `kind: "b"` uses the 12 block labels; `kind: "l"` uses the 11 code-language labels; the link-permission corpus (`generateLinkCorpus`) uses `public` / `restricted` labels.
 - Use at least a few hundred rows per label; keep **layout templates separated**
   between `train` and `holdout` so holdout means unseen structure, not unseen words.
 - `source` is optional (`r`/`m`/`n`, default `r` for reporting only).

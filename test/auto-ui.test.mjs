@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   classifyAutoUiBlock,
   classifyCodeLanguage,
+  classifyLinkPermission,
   sanitizeAutoUiText,
   autoUiModelInfo,
 } from '../dist/auto-ui-core.js';
@@ -15,6 +16,7 @@ import {
   AUTO_UI_LABELS,
   AUTO_UI_FEATURES,
   AUTO_UI_CODE_LANGS,
+  AUTO_UI_LINK_LABELS,
 } from '../dist/auto-ui-features.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -29,6 +31,8 @@ test('pure-code policies expose shared labels and feature contract', () => {
   assert.deepEqual(info.labels, [...AUTO_UI_LABELS]);
   assert.deepEqual(info.features, [...AUTO_UI_FEATURES]);
   assert.deepEqual(info.langLabels, [...AUTO_UI_CODE_LANGS]);
+  assert.deepEqual(info.linkLabels, [...AUTO_UI_LINK_LABELS]);
+  assert.equal(info.linkPolicy, 'classifyLinkByCode');
   assert.equal(info.features.length, 113);
   const block = JSON.parse(readFileSync(join(root, 'models', 'auto-ui-model.json'), 'utf8'));
   const lang = JSON.parse(readFileSync(join(root, 'models', 'auto-ui-lang-model.json'), 'utf8'));
@@ -53,6 +57,14 @@ test('golden fixture matches features, predictions and sanitizer exactly', () =>
   }
   const last = golden.samples[golden.samples.length - 1];
   assert.equal(sanitizeAutoUiText(last.text), golden.sanitize);
+  assert.ok(golden.links.length >= 10);
+  for (const sample of golden.links) {
+    const link = classifyLinkPermission(sample.text);
+    assert.equal(link.label, sample.label, `link label ${sample.name}`);
+    assert.ok(Math.abs(link.confidence - sample.confidence) < 0.002, `link confidence ${sample.name}`);
+    assert.ok(Math.abs(link.margin - sample.margin) < 0.002, `link margin ${sample.name}`);
+    assert.equal(link.reason, sample.reason, `link reason ${sample.name}`);
+  }
 });
 
 test('sanitizer strips ANSI/control/zero-width and normalizes blank lines', () => {
@@ -68,4 +80,16 @@ test('classifier separates representative labels', () => {
   assert.equal(classifyAutoUiBlock('{"series": [1, 2, 3], "values": [10, 20, 30], "labels": ["a", "b", "c"]}').label, 'chart-data');
   assert.equal(classifyCodeLanguage('def check(items):\n    return [x for x in items if x > 2]').lang, 'py');
   assert.equal(classifyCodeLanguage('fn main() {\n    println!("hi");\n}').lang, 'rust');
+});
+
+test('link permission policy separates public and restricted links', () => {
+  assert.equal(classifyLinkPermission('https://example.com/docs').label, 'public');
+  assert.equal(classifyLinkPermission('[guide](https://docs.rs/tokio/latest/tokio/)').label, 'public');
+  assert.equal(classifyLinkPermission('https://code.byted.org/tide/stream_engine/merge_requests/3283').label, 'restricted');
+  assert.equal(classifyLinkPermission('- MR：https://github.com/acme/repo/pull/12').label, 'restricted');
+  assert.equal(classifyLinkPermission('http://10.24.1.5:8080/metrics').label, 'restricted');
+  assert.equal(classifyLinkPermission('http://localhost:9090/debug').label, 'restricted');
+  assert.equal(classifyLinkPermission('https://gitlab.internal/team/repo').label, 'restricted');
+  assert.equal(classifyLinkPermission('https://notgithub.com/page').label, 'public');
+  assert.equal(classifyLinkPermission('no link here').label, 'restricted');
 });

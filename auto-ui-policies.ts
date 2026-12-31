@@ -6,7 +6,7 @@
 //   1. `classifyBlockByCode(text)` — 12-class UI block router
 //   2. `classifyLangByCode(text)`  — 11-class code-language detector
 
-import type { AutoUiLabel, AutoUiCodeLang } from './auto-ui-features.js';
+import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel } from './auto-ui-features.js';
 
 export interface CodePolicyPrediction<L extends string> {
   label: L;
@@ -133,6 +133,85 @@ export function classifyBlockByCode(raw: string): CodePolicyPrediction<AutoUiLab
 
   // 12. Default: prose
   return { label: 'prose', confidence: 0.92, margin: 0.8, reason: 'prose_default' };
+}
+
+
+/**
+ * Pure-code two-class link permission policy (`AUTO_UI_LINK_LABELS`):
+ *   public      - safe for every chat member
+ *   restricted  - internal/code-host or private target; needs developer audience
+ * Extracts the first URL from raw text, Markdown `[label](url)` or `<url>`.
+ */
+export function classifyLinkByCode(raw: string): CodePolicyPrediction<AutoUiLinkLabel> {
+  const s = String(raw || '').trim();
+  if (!s) return { label: 'restricted', confidence: 0.7, margin: 0.4, reason: 'empty_deny_default' };
+  let url = '';
+  const md = s.match(/\]\(\s*<?([^)\s>]+)>?\s*\)/);
+  if (md) {
+    url = md[1];
+  } else {
+    const scheme = s.match(/(?:^|[\s(<])([a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s)>,"']+)/);
+    if (scheme) url = scheme[1].replace(/[.,;:!?]+$/, '');
+    const mail = s.match(/(?:^|[\s(<])(mailto:[^\s)>,"']+)/i);
+    if (!url && mail) url = mail[1];
+  }
+  if (!url) return { label: 'restricted', confidence: 0.72, margin: 0.44, reason: 'no_url_deny_default' };
+  const schemeMatch = url.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):\/\//);
+  if (!schemeMatch) {
+    if (/^mailto:/i.test(url)) return { label: 'public', confidence: 0.9, margin: 0.8, reason: 'mailto_public' };
+    return { label: 'restricted', confidence: 0.9, margin: 0.8, reason: 'non_web_scheme' };
+  }
+  const scheme = schemeMatch[1].toLowerCase();
+  if (scheme !== 'http' && scheme !== 'https') {
+    return { label: 'restricted', confidence: 0.92, margin: 0.84, reason: 'non_http_scheme' };
+  }
+  let authority = url.slice(url.indexOf('://') + 3).split(/[\/?#]/, 1)[0];
+  if (authority.includes('@')) authority = authority.slice(authority.lastIndexOf('@') + 1);
+  let host = '';
+  if (authority.startsWith('[')) {
+    const end = authority.indexOf(']');
+    host = (end > 0 ? authority.slice(0, end + 1) : authority).toLowerCase();
+  } else {
+    host = authority.split(':', 1)[0].toLowerCase();
+  }
+  host = host.replace(/\.$/, '');
+  if (!host) return { label: 'restricted', confidence: 0.85, margin: 0.7, reason: 'empty_host' };
+  if (isPrivateHost(host)) return { label: 'restricted', confidence: 0.97, margin: 0.94, reason: 'private_host' };
+  if (isRestrictedHost(host)) return { label: 'restricted', confidence: 0.97, margin: 0.94, reason: 'code_or_internal_host' };
+  return { label: 'public', confidence: 0.96, margin: 0.92, reason: 'public_host' };
+}
+
+const RESTRICTED_DOMAINS = [
+  'github.com', 'gitlab.com', 'bitbucket.org', 'byted.org', 'bytedance.net',
+  'bytedance.com', 'internal', 'corp', 'intranet', 'lan', 'local', 'localhost', 'home.arpa',
+];
+
+function hostMatchesDomain(host: string, domain: string): boolean {
+  return host === domain || host.endsWith(`.${domain}`);
+}
+
+function isPrivateHost(host: string): boolean {
+  if (host.startsWith('[') && host.endsWith(']')) {
+    const ip = host.slice(1, -1);
+    return ip === '::1' || ip.startsWith('fe80:') || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('::ffff:');
+  }
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const octets = ipv4.slice(1).map(Number);
+    if (octets.some((value) => value > 255)) return false;
+    const [a, b] = octets;
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127);
+  }
+  return false;
+}
+
+function isRestrictedHost(host: string): boolean {
+  for (const domain of RESTRICTED_DOMAINS) {
+    if (hostMatchesDomain(host, domain)) return true;
+  }
+  return false;
 }
 
 /**

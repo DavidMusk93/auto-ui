@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const core = await import(pathToFileURL(join(root, 'dist', 'auto-ui-core.js')).href);
 const features = await import(pathToFileURL(join(root, 'dist', 'auto-ui-features.js')).href);
-const { classifyAutoUiBlock, classifyCodeLanguage, sanitizeAutoUiText } = core;
+const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, sanitizeAutoUiText } = core;
 const { extractAutoUiFeatures } = features;
 
 const samples = [
@@ -59,9 +59,28 @@ const golden = samples.map(([name, text]) => {
     lang: { label: l.lang, confidence: l.confidence, margin: l.margin, entropy: l.entropy },
   };
 });
+const linkSamples = [
+  ['link_public_https', 'https://example.com/docs/guide'],
+  ['link_public_md', '[open docs](https://docs.rs/tokio/latest/tokio/)'],
+  ['link_public_subdomain', 'https://blog.rust-lang.org/2026/01/01/release.html'],
+  ['link_restricted_code', 'https://code.byted.org/tide/stream_engine/merge_requests/3283'],
+  ['link_restricted_md_bullet', '- MR：https://github.com/acme/repo/pull/12'],
+  ['link_restricted_internal', 'https://grafana.corp/d/abc/overview'],
+  ['link_restricted_ip', 'http://10.24.1.5:8080/metrics'],
+  ['link_restricted_localhost', 'http://localhost:9090/debug'],
+  ['link_restricted_private_ip', 'http://172.16.5.9/api/v1'],
+  ['link_restricted_angle', '<https://gitlab.com/team/project/-/merge_requests/8>'],
+  ['link_public_uppercase', 'HTTPS://EXAMPLE.COM/STATUS'],
+  ['link_restricted_suffix_spoof', 'https://notgithub.com/page'],
+];
+const links = linkSamples.map(([name, text]) => {
+  const p = classifyLinkPermission(text);
+  return { name, text, label: p.label, confidence: p.confidence, margin: p.margin, reason: p.reason };
+});
 const payload = {
   source: 'auto-ui',
   samples: golden,
+  links,
   sanitize: sanitizeAutoUiText(samples[samples.length - 1][1]),
 };
 writeFileSync(join(root, 'tests', 'golden.json'), JSON.stringify(payload, null, 1) + '\n');

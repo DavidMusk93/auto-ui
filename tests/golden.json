@@ -4456,5 +4456,103 @@
    }
   }
  ],
+ "links": [
+  {
+   "name": "link_public_https",
+   "text": "https://example.com/docs/guide",
+   "label": "public",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "public_host"
+  },
+  {
+   "name": "link_public_md",
+   "text": "[open docs](https://docs.rs/tokio/latest/tokio/)",
+   "label": "public",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "public_host"
+  },
+  {
+   "name": "link_public_subdomain",
+   "text": "https://blog.rust-lang.org/2026/01/01/release.html",
+   "label": "public",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "public_host"
+  },
+  {
+   "name": "link_restricted_code",
+   "text": "https://code.byted.org/tide/stream_engine/merge_requests/3283",
+   "label": "restricted",
+   "confidence": 0.97,
+   "margin": 0.94,
+   "reason": "code_or_internal_host"
+  },
+  {
+   "name": "link_restricted_md_bullet",
+   "text": "- MR：https://github.com/acme/repo/pull/12",
+   "label": "restricted",
+   "confidence": 0.72,
+   "margin": 0.44,
+   "reason": "no_url_deny_default"
+  },
+  {
+   "name": "link_restricted_internal",
+   "text": "https://grafana.corp/d/abc/overview",
+   "label": "restricted",
+   "confidence": 0.97,
+   "margin": 0.94,
+   "reason": "code_or_internal_host"
+  },
+  {
+   "name": "link_restricted_ip",
+   "text": "http://10.24.1.5:8080/metrics",
+   "label": "restricted",
+   "confidence": 0.97,
+   "margin": 0.94,
+   "reason": "private_host"
+  },
+  {
+   "name": "link_restricted_localhost",
+   "text": "http://localhost:9090/debug",
+   "label": "restricted",
+   "confidence": 0.97,
+   "margin": 0.94,
+   "reason": "code_or_internal_host"
+  },
+  {
+   "name": "link_restricted_private_ip",
+   "text": "http://172.16.5.9/api/v1",
+   "label": "restricted",
+   "confidence": 0.97,
+   "margin": 0.94,
+   "reason": "private_host"
+  },
+  {
+   "name": "link_restricted_angle",
+   "text": "<https://gitlab.com/team/project/-/merge_requests/8>",
+   "label": "restricted",
+   "confidence": 0.97,
+   "margin": 0.94,
+   "reason": "code_or_internal_host"
+  },
+  {
+   "name": "link_public_uppercase",
+   "text": "HTTPS://EXAMPLE.COM/STATUS",
+   "label": "public",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "public_host"
+  },
+  {
+   "name": "link_restricted_suffix_spoof",
+   "text": "https://notgithub.com/page",
+   "label": "public",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "public_host"
+  }
+ ],
  "sanitize": "red text\nline2\n\nline3"
 }

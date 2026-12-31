@@ -868,3 +868,93 @@ export function generateLangCorpus({ seed = 20261226, trainPerFamily = 20, holdo
   });
   return { train, holdout };
 }
+
+/* ------------------------ link permission corpus ------------------------ */
+
+export const LINK_LABELS = ['public', 'restricted'];
+
+const PUBLIC_TRAIN_DOMAINS = [
+  'example.com', 'example.org', 'docs.python.org', 'rust-lang.org',
+  'developer.mozilla.org', 'github.io', 'medium.com', 'notion.so',
+  'google.com', 'wikipedia.org', 'cloudflare.com', 'nodejs.org',
+];
+const PUBLIC_HOLDOUT_DOMAINS = [
+  'docs.rs', 'kubernetes.io', 'arxiv.org', 'openai.com', 'pypi.org',
+  'stackoverflow.com', 'huggingface.co', 'mozilla.org', 'postgresql.org',
+  'nginx.org', 'go.dev', 'crates.io',
+];
+const RESTRICTED_TRAIN = [
+  ['code.byted.org', '/tide/stream_engine/merge_requests/'],
+  ['jira.bytedance.com', '/browse/TIDE-'],
+  ['grafana.corp', '/d/abc/overview'],
+  ['github.com', '/acme/repo/pull/'],
+  ['gitlab.com', '/team/project/-/merge_requests/'],
+  ['bitbucket.org', '/team/repo/pull-requests/'],
+  ['docs.internal', '/wiki/'],
+  ['jenkins.bytedance.net', '/job/build'],
+  ['10.24.1.5', '/metrics'],
+  ['192.168.1.8', '/healthz'],
+  ['localhost', '/debug/'],
+  ['wiki.local', '/page/'],
+];
+const RESTRICTED_HOLDOUT = [
+  ['code.byted.org', '/repo/task/-/merge_requests/'],
+  ['gitlab.internal', '/group/proj/-/issues/'],
+  ['ci.corp', '/build/'],
+  ['grafana.bytedance.net', '/d/'],
+  ['git.company.local', '/repo/'],
+  ['172.16.5.9', '/api/'],
+  ['127.0.0.1', '/status'],
+  ['foo.byted.org', '/docs/'],
+  ['bitbucket.org', '/org/repo/commits/'],
+  ['10.0.0.7', '/ready'],
+  ['169.254.10.2', '/meta'],
+  ['service.intranet', '/v1/'],
+];
+
+function linkFor(label, rng, holdout, family, n) {
+  let base;
+  if (label === 'public') {
+    const domains = holdout ? PUBLIC_HOLDOUT_DOMAINS : PUBLIC_TRAIN_DOMAINS;
+    const domain = domains[family % domains.length];
+    const path = `/${rng.pick(['docs', 'guide', 'reference', 'api'])}/${n}${rng.chance(0.5) ? '?lang=en#top' : ''}`;
+    base = `https://${domain}${path}`;
+  } else {
+    const list = holdout ? RESTRICTED_HOLDOUT : RESTRICTED_TRAIN;
+    const [domain, path] = list[family % list.length];
+    const port = rng.chance(0.35) ? `:${rng.pick([8080, 8443, 9090])}` : '';
+    const target = /^\d/.test(domain) || domain.includes('localhost') ? `${domain}${port}` : domain;
+    const scheme = target.includes('.') && !/^\d/.test(target) && !target.includes('localhost')
+      ? (rng.chance(0.2) ? 'http' : 'https')
+      : 'http';
+    base = `${scheme}://${target}${/^\d/.test(domain) || domain.includes('localhost') ? '' : port}${path}${n}`;
+  }
+  const style = rng.pick(['raw', 'md', 'label', 'bullet', 'prose', 'angle', 'upper']);
+  if (style === 'md') return `[open ${n}](${base})`;
+  if (style === 'label') return `Run ${n}: [${base}](${base})`;
+  if (style === 'bullet') return `- MR ${n}：[${base}](${base})`;
+  if (style === 'prose') return `See ${base} for details.`;
+  if (style === 'angle') return `<${base}>`;
+  if (style === 'upper') return base.toUpperCase();
+  return base;
+}
+
+export function generateLinkCorpus({ seed = 20261228, trainPerFamily = 12, holdoutPerFamily = 10 } = {}) {
+  const train = [];
+  const holdout = [];
+  const families = 4;
+  LINK_LABELS.forEach((label, li) => {
+    const trainTotal = trainPerFamily * families;
+    const holdoutTotal = holdoutPerFamily * families;
+    for (let i = 0; i < trainTotal + holdoutTotal; i++) {
+      const isHoldout = i >= trainTotal;
+      const family = isHoldout ? (i - trainTotal) % families : i % families;
+      const rng = makeRng((seed + li * 100003 + i * 7919 + family * 104729) >>> 0);
+      const text = linkFor(label, rng, isHoldout, family, i + 1);
+      const sample = { label, text, split: isHoldout ? 'holdout' : 'train', family };
+      if (isHoldout) holdout.push(sample);
+      else train.push(sample);
+    }
+  });
+  return { train, holdout };
+}

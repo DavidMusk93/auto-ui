@@ -924,6 +924,7 @@ const BLOCK_LABELS: &[&str] = &[
 const LANG_LABELS: &[&str] = &[
     "rust", "js", "py", "c", "go", "sh", "sql", "tla", "json", "html", "java",
 ];
+const LINK_LABELS: &[&str] = &["public", "restricted"];
 
 pub fn classify_block(raw: &str) -> AutoUiPrediction {
     let prediction = policies::classify_block_by_code(raw);
@@ -935,12 +936,32 @@ pub fn classify_code_language(raw: &str) -> AutoUiPrediction {
     policy_to_auto(raw, prediction, LANG_LABELS, true)
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct LinkPrediction {
+    pub label: String,
+    pub confidence: f32,
+    pub margin: f32,
+    pub reason: String,
+}
+
+/// Classify whether a link needs developer permission (`restricted`) or is `public`.
+pub fn classify_link_permission(raw: &str) -> LinkPrediction {
+    let prediction = policies::classify_link_by_code(raw);
+    LinkPrediction {
+        label: prediction.label.to_string(),
+        confidence: round4(prediction.confidence),
+        margin: round4(prediction.margin.clamp(0.0, 1.0)),
+        reason: prediction.reason,
+    }
+}
+
 pub fn model_info() -> Value {
     json!({
         "source": "auto-ui v3 pure-code heuristic policies (shared TS + Rust runtime)",
         "mode": "pure-code",
         "labels": BLOCK_LABELS,
         "langLabels": LANG_LABELS,
+        "linkLabels": LINK_LABELS,
         "features": FEATURE_COUNT,
         "wordHashStart": WORD_HASH_START,
         "blockPolicyLoaded": true,
@@ -1221,7 +1242,18 @@ mod tests {
     #[derive(Deserialize)]
     struct GoldenFile {
         samples: Vec<GoldenSample>,
+        links: Vec<GoldenLink>,
         sanitize: String,
+    }
+
+    #[derive(Deserialize)]
+    struct GoldenLink {
+        name: String,
+        text: String,
+        label: String,
+        confidence: f32,
+        margin: f32,
+        reason: String,
     }
 
     #[derive(Deserialize)]
@@ -1305,6 +1337,33 @@ mod tests {
                 "lang entropy {}",
                 sample.name
             );
+        }
+    }
+
+    #[test]
+    fn link_permission_policy_matches_golden_vectors() {
+        let golden = golden();
+        assert!(golden.links.len() >= 10);
+        for sample in &golden.links {
+            let prediction = classify_link_permission(&sample.text);
+            assert_eq!(
+                prediction.label, sample.label,
+                "link label {} ({})",
+                sample.name, sample.text
+            );
+            assert!(
+                (prediction.confidence - sample.confidence).abs() < 0.002,
+                "link confidence {}: {} vs {}",
+                sample.name,
+                prediction.confidence,
+                sample.confidence
+            );
+            assert!(
+                (prediction.margin - sample.margin).abs() < 0.002,
+                "link margin {}",
+                sample.name
+            );
+            assert_eq!(prediction.reason, sample.reason, "link reason {}", sample.name);
         }
     }
 

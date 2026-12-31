@@ -416,3 +416,7 @@ export function extractAutoUiFeatures(raw: string): number[] {
 /** Code language labels predicted for unlabeled code blocks (secondary model). */
 export const AUTO_UI_CODE_LANGS = ['rust', 'js', 'py', 'c', 'go', 'sh', 'sql', 'tla', 'json', 'html', 'java'] as const;
 export type AutoUiCodeLang = (typeof AUTO_UI_CODE_LANGS)[number];
+
+/** Link visibility classes: `restricted` links require developer audience permission. */
+export const AUTO_UI_LINK_LABELS = ['public', 'restricted'] as const;
+export type AutoUiLinkLabel = (typeof AUTO_UI_LINK_LABELS)[number];

@@ -62,8 +62,10 @@ function evaluate(name, samples, classify) {
 const { core, corpus } = await loadBuilt();
 const blockHoldout = corpus.generateCorpus({ seed: 20261226, trainPerFamily: 24, holdoutPerFamily: 16 }).holdout;
 const langHoldout = corpus.generateLangCorpus({ seed: 20261227, trainPerFamily: 24, holdoutPerFamily: 16 }).holdout;
+const linkHoldout = corpus.generateLinkCorpus({ seed: 20261228, trainPerFamily: 12, holdoutPerFamily: 10 }).holdout;
 const block = evaluate('auto-ui-block', blockHoldout, (text) => core.classifyAutoUiBlock(text).label);
 const lang = evaluate('auto-ui-lang', langHoldout, (text) => core.classifyCodeLanguage(text).lang);
+const link = evaluate('auto-ui-link', linkHoldout, (text) => core.classifyLinkPermission(text).label);
 const policyBytes = readFileSync(join(root, 'auto-ui-policies.ts')).length;
 const blockBytes = readFileSync(join(root, 'models', 'auto-ui-model.json')).length;
 const langBytes = readFileSync(join(root, 'models', 'auto-ui-lang-model.json')).length;
@@ -74,11 +76,14 @@ const result = {
   legacyModelBytes: { block: blockBytes, lang: langBytes },
   block,
   lang,
+  link,
   gates: {
     blockHoldoutAccuracy: block.accuracy >= 0.99,
     blockHoldoutMacroF1: block.macroF1 >= 0.98,
     langHoldoutAccuracy: lang.accuracy >= 0.99,
     langHoldoutMacroF1: lang.macroF1 >= 0.98,
+    linkHoldoutAccuracy: link.accuracy >= 0.99,
+    linkHoldoutMacroF1: link.macroF1 >= 0.98,
   },
 };
 if (CHECK) {
