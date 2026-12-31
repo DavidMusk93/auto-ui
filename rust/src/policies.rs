@@ -1411,7 +1411,6 @@ pub fn classify_lang_by_code(raw: &str) -> PolicyPrediction {
     }
 }
 
-
 /// Pure-code list layout policy. A section body with >=2 top-level bold bullet
 /// groups and nested child bullets is promoted to layered sections instead of
 /// one flat evidence wall.
