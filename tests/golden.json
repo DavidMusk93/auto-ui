@@ -4689,5 +4689,55 @@
    "reason": "other_tool"
   }
  ],
+ "tableLayout": [
+  {
+   "name": "kv_two_cols",
+   "text": "| 对象 | 观测结果 |\n| --- | --- |\n| Job 148 | 52/52 workers |",
+   "label": "kv_rows",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "columns_2"
+  },
+  {
+   "name": "native_three_cols",
+   "text": "| 场景 | Base | Delta |\n| --- | --- | --- |\n| a | 1s | 2s |",
+   "label": "native_table",
+   "confidence": 0.95,
+   "margin": 0.9,
+   "reason": "columns_3"
+  },
+  {
+   "name": "native_four_cols",
+   "text": "| 场景 | Base | Delta | 结果 |\n| --- | --- | --- | --- |\n| a | 1s | 2s | ok |",
+   "label": "native_table",
+   "confidence": 0.95,
+   "margin": 0.9,
+   "reason": "columns_4"
+  },
+  {
+   "name": "row_cards_five_cols",
+   "text": "| A | B | C | D | E |\n| --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 |",
+   "label": "row_cards",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "columns_5"
+  },
+  {
+   "name": "row_cards_seven_cols",
+   "text": "| A | B | C | D | E | F | G |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |",
+   "label": "row_cards",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "columns_7"
+  },
+  {
+   "name": "fallback_no_table",
+   "text": "plain prose, no pipes",
+   "label": "fallback_markdown",
+   "confidence": 0.9,
+   "margin": 0.8,
+   "reason": "no_pipe_header"
+  }
+ ],
  "sanitize": "red text\nline2\n\nline3"
 }

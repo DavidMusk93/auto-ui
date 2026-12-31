@@ -995,3 +995,42 @@ export function generateLinkLayoutCorpus({ seed = 20261229, trainPerFamily = 16,
   });
   return { train, holdout };
 }
+
+/* ---------------------- table layout corpus ---------------------- */
+
+export const TABLE_LAYOUT_LABELS = ['kv_rows', 'native_table', 'row_cards', 'fallback_markdown'];
+
+export function generateTableLayoutCorpus({ seed = 20261230, trainPerFamily = 12, holdoutPerFamily = 8 } = {}) {
+  const train = [];
+  const holdout = [];
+  const families = 3;
+  const cases = {
+    kv_rows: [2],
+    native_table: [3, 4],
+    row_cards: [5, 6, 8],
+    fallback_markdown: [-1],
+  };
+  TABLE_LAYOUT_LABELS.forEach((label, li) => {
+    const trainTotal = trainPerFamily * families;
+    const holdoutTotal = holdoutPerFamily * families;
+    for (let i = 0; i < trainTotal + holdoutTotal; i++) {
+      const isHoldout = i >= trainTotal;
+      const family = isHoldout ? (i - trainTotal) % families : i % families;
+      const rng = makeRng((seed + li * 100003 + i * 7919 + family * 104729) >>> 0);
+      let text;
+      if (label === 'fallback_markdown') {
+        text = rng.pick(['not a table', 'header | missing pipes', '---']);
+      } else {
+        const widths = cases[label];
+        const cols = widths[family % widths.length];
+        const names = ['name', 'base', 'delta', 'result', 'owner', 'status', 'note', 'dur', 'path']
+          .slice(0, cols).map((n) => (isHoldout ? `${n}_${rng.int(9)}` : n));
+        text = `| ${names.join(' | ')} |\n| ${names.map(() => '---').join(' | ')} |\n| ${names.map((_, idx) => `v${idx + i}`).join(' | ')} |`;
+      }
+      const sample = { label, text, split: isHoldout ? 'holdout' : 'train', family };
+      if (isHoldout) holdout.push(sample);
+      else train.push(sample);
+    }
+  });
+  return { train, holdout };
+}

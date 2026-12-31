@@ -927,6 +927,7 @@ const LANG_LABELS: &[&str] = &[
 const LINK_LABELS: &[&str] = &["public", "restricted"];
 const LINK_LAYOUT_LABELS: &[&str] = &["inline_compact", "standalone"];
 const PROGRESS_STAGE_LABELS: &[&str] = &["research", "modify", "verify", "other"];
+const TABLE_LAYOUT_LABELS: &[&str] = &["kv_rows", "native_table", "row_cards", "fallback_markdown"];
 
 pub fn classify_block(raw: &str) -> AutoUiPrediction {
     let prediction = policies::classify_block_by_code(raw);
@@ -944,6 +945,17 @@ pub struct LinkPrediction {
     pub confidence: f32,
     pub margin: f32,
     pub reason: String,
+}
+
+/// Classify Markdown table layout (`kv_rows`/`native_table`/`row_cards`/`fallback_markdown`).
+pub fn classify_table_layout(raw: &str) -> LinkPrediction {
+    let prediction = policies::classify_table_layout_by_code(raw);
+    LinkPrediction {
+        label: prediction.label.to_string(),
+        confidence: round4(prediction.confidence),
+        margin: round4(prediction.margin.clamp(0.0, 1.0)),
+        reason: prediction.reason,
+    }
 }
 
 /// Classify execution progress stage (`research`/`modify`/`verify`/`other`).
@@ -993,6 +1005,7 @@ pub fn model_info() -> Value {
         "linkLabels": LINK_LABELS,
         "linkLayoutLabels": LINK_LAYOUT_LABELS,
         "progressStageLabels": PROGRESS_STAGE_LABELS,
+        "tableLayoutLabels": TABLE_LAYOUT_LABELS,
         "features": FEATURE_COUNT,
         "wordHashStart": WORD_HASH_START,
         "blockPolicyLoaded": true,
@@ -1279,6 +1292,8 @@ mod tests {
         titles: Vec<GoldenTitle>,
         #[serde(rename = "progressStages")]
         progress_stages: Vec<GoldenProgressStage>,
+        #[serde(rename = "tableLayout")]
+        table_layout: Vec<GoldenProgressStage>,
         sanitize: String,
     }
 
@@ -1504,6 +1519,30 @@ mod tests {
             assert_eq!(
                 prediction.reason, sample.reason,
                 "progress reason {}",
+                sample.name
+            );
+        }
+    }
+
+    #[test]
+    fn table_layout_policy_matches_golden_vectors() {
+        let golden = golden();
+        assert!(golden.table_layout.len() >= 5);
+        for sample in &golden.table_layout {
+            let prediction = classify_table_layout(&sample.text);
+            assert_eq!(
+                prediction.label, sample.label,
+                "table layout {} ({})",
+                sample.name, sample.text
+            );
+            assert!(
+                (prediction.confidence - sample.confidence).abs() < 0.002,
+                "table layout confidence {}",
+                sample.name
+            );
+            assert_eq!(
+                prediction.reason, sample.reason,
+                "table layout reason {}",
                 sample.name
             );
         }

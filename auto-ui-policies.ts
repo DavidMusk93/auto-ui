@@ -6,7 +6,7 @@
 //   1. `classifyBlockByCode(text)` — 12-class UI block router
 //   2. `classifyLangByCode(text)`  — 11-class code-language detector
 
-import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel, AutoUiLinkLayoutLabel, AutoUiProgressStage } from './auto-ui-features.js';
+import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel, AutoUiLinkLayoutLabel, AutoUiProgressStage, AutoUiTableLayout } from './auto-ui-features.js';
 
 export interface CodePolicyPrediction<L extends string> {
   label: L;
@@ -425,4 +425,30 @@ export function classifyProgressStageByCode(raw: string): CodePolicyPrediction<A
     return { label: 'research', confidence: 0.93, margin: 0.86, reason: 'search_or_read' };
   }
   return { label: 'other', confidence: 0.85, margin: 0.7, reason: 'other_tool' };
+}
+
+/**
+ * Pure-code Markdown table layout policy. Counts header cells and picks:
+ *   2 cols -> kv_rows (key/value rows with the header row inside the table grid)
+ *   3-4 cols -> native_table (Card 2.0 table with real column headers)
+ *   >=5 cols -> row_cards (one labelled card per row, avoiding ambiguous wide columns)
+ */
+export function classifyTableLayoutByCode(raw: string): CodePolicyPrediction<AutoUiTableLayout> {
+  const lines = String(raw || '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+  const header = lines.find((l) => l.startsWith('|') && l.endsWith('|'));
+  if (!header) return { label: 'fallback_markdown', confidence: 0.9, margin: 0.8, reason: 'no_pipe_header' };
+  const body = header.slice(1, -1);
+  let cells = 0;
+  let current = '';
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (ch === '\\' && i + 1 < body.length) { current += ch + body[++i]; continue; }
+    if (ch === '|') { cells += 1; current = ''; continue; }
+    current += ch;
+  }
+  cells += 1;
+  if (cells < 2) return { label: 'fallback_markdown', confidence: 0.9, margin: 0.8, reason: 'single_column' };
+  if (cells === 2) return { label: 'kv_rows', confidence: 0.96, margin: 0.92, reason: `columns_${cells}` };
+  if (cells <= 4) return { label: 'native_table', confidence: 0.95, margin: 0.9, reason: `columns_${cells}` };
+  return { label: 'row_cards', confidence: 0.96, margin: 0.92, reason: `columns_${cells}` };
 }

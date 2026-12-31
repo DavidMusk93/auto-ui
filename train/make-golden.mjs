@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const core = await import(pathToFileURL(join(root, 'dist', 'auto-ui-core.js')).href);
 const features = await import(pathToFileURL(join(root, 'dist', 'auto-ui-features.js')).href);
-const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, classifyLinkLayout, classifyProgressStage, conciseTitle, sanitizeAutoUiText } = core;
+const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, classifyLinkLayout, classifyProgressStage, classifyTableLayout, conciseTitle, sanitizeAutoUiText } = core;
 const { extractAutoUiFeatures } = features;
 
 const samples = [
@@ -110,6 +110,18 @@ const progressStages = progressSamples.map(([name, text]) => {
   const p = classifyProgressStage(text);
   return { name, text, label: p.label, confidence: p.confidence, margin: p.margin, reason: p.reason };
 });
+const tableLayoutSamples = [
+  ['kv_two_cols', '| 对象 | 观测结果 |\n| --- | --- |\n| Job 148 | 52/52 workers |'],
+  ['native_three_cols', '| 场景 | Base | Delta |\n| --- | --- | --- |\n| a | 1s | 2s |'],
+  ['native_four_cols', '| 场景 | Base | Delta | 结果 |\n| --- | --- | --- | --- |\n| a | 1s | 2s | ok |'],
+  ['row_cards_five_cols', '| A | B | C | D | E |\n| --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 |'],
+  ['row_cards_seven_cols', '| A | B | C | D | E | F | G |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |'],
+  ['fallback_no_table', 'plain prose, no pipes'],
+];
+const tableLayout = tableLayoutSamples.map(([name, text]) => {
+  const p = classifyTableLayout(text);
+  return { name, text, label: p.label, confidence: p.confidence, margin: p.margin, reason: p.reason };
+});
 const payload = {
   source: 'auto-ui',
   samples: golden,
@@ -117,6 +129,7 @@ const payload = {
   linkLayout,
   titles,
   progressStages,
+  tableLayout,
   sanitize: sanitizeAutoUiText(samples[samples.length - 1][1]),
 };
 writeFileSync(join(root, 'tests', 'golden.json'), JSON.stringify(payload, null, 1) + '\n');

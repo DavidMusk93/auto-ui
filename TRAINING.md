@@ -60,7 +60,7 @@ written to the output.
   `node train/train.mjs --real path/to/features.jsonl[.gz]`.
 - Synthetic corpus generators live in `train/corpus.mjs`. Add families or
   vocabulary there when your product has new surface patterns.
-- UI corrections (permission, layout, title, progress stage, tone) are regression data too: append to
+- UI corrections (permission, layout, title, progress stage, table layout, tone) are regression data too: append to
   `train/data/ui-corrections.jsonl` (`npm run ui-correction -- --kind ...`),
   update the pure-code policy/corpus, and run `npm run check` + golden sync.
 - To add a **new block label**, update `AUTO_UI_LABELS` in

@@ -12,3 +12,6 @@
 {"kind": "progress_stage", "input": "bash · cd flowkit && rg -n falcon src", "label": "research", "note": "progress summary must reflect actual action, not static phase counts"}
 {"kind": "progress_stage", "input": "edit · src/render.rs", "label": "modify", "note": "edit tool"}
 {"kind": "progress_stage", "input": "bash · cargo test --offline --locked", "label": "verify", "note": "test run"}
+{"kind": "table_layout", "input": "| 对象 | 观测结果 |\n| --- | --- |\n| Job 148 | 52/52 workers |", "label": "kv_rows", "note": "2-col table must put its header row inside the grid, not as loose text"}
+{"kind": "table_layout", "input": "| 场景 | Base | Delta | 校验结果 |\n| --- | --- | --- | --- |\n| 大库 | 113s | 47s | 通过 |", "label": "native_table", "note": "3-4 col native Card table with real header columns"}
+{"kind": "table_layout", "input": "| 项 | A | B | C | D | E | F |\n| --- | --- | --- | --- | --- | --- | --- |\n| x | 1 | 2 | 3 | 4 | 5 | 6 |", "label": "row_cards", "note": "5+ cols become per-row labelled cards to avoid ambiguous wide tables"}

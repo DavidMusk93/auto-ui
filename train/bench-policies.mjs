@@ -64,10 +64,12 @@ const blockHoldout = corpus.generateCorpus({ seed: 20261226, trainPerFamily: 24,
 const langHoldout = corpus.generateLangCorpus({ seed: 20261227, trainPerFamily: 24, holdoutPerFamily: 16 }).holdout;
 const linkHoldout = corpus.generateLinkCorpus({ seed: 20261228, trainPerFamily: 12, holdoutPerFamily: 10 }).holdout;
 const linkLayoutHoldout = corpus.generateLinkLayoutCorpus({ seed: 20261229, trainPerFamily: 16, holdoutPerFamily: 12 }).holdout;
+const tableLayoutHoldout = corpus.generateTableLayoutCorpus({ seed: 20261230, trainPerFamily: 12, holdoutPerFamily: 8 }).holdout;
 const block = evaluate('auto-ui-block', blockHoldout, (text) => core.classifyAutoUiBlock(text).label);
 const lang = evaluate('auto-ui-lang', langHoldout, (text) => core.classifyCodeLanguage(text).lang);
 const link = evaluate('auto-ui-link', linkHoldout, (text) => core.classifyLinkPermission(text).label);
 const linkLayout = evaluate('auto-ui-link-layout', linkLayoutHoldout, (text) => core.classifyLinkLayout(text).label);
+const tableLayout = evaluate('auto-ui-table-layout', tableLayoutHoldout, (text) => core.classifyTableLayout(text).label);
 const correctionPath = join(root, 'train', 'data', 'ui-corrections.jsonl');
 const correctionRows = readFileSync(correctionPath, 'utf8').trim().split('\n').filter(Boolean).map((line) => JSON.parse(line));
 const correctionResults = correctionRows.map((row) => {
@@ -76,6 +78,7 @@ const correctionResults = correctionRows.map((row) => {
   else if (row.kind === 'link_permission') got = core.classifyLinkPermission(row.input).label;
   else if (row.kind === 'title_policy') got = core.conciseTitle(row.input);
   else if (row.kind === 'progress_stage') got = core.classifyProgressStage(row.input).label;
+  else if (row.kind === 'table_layout') got = core.classifyTableLayout(row.input).label;
   else throw new Error(`unknown ui correction kind: ${row.kind}`);
   return { kind: row.kind, input: row.input, expected: row.label, got, ok: got === row.label };
 });
@@ -97,6 +100,7 @@ const result = {
   lang,
   link,
   linkLayout,
+  tableLayout,
   uiCorrections,
   gates: {
     blockHoldoutAccuracy: block.accuracy >= 0.99,
@@ -107,6 +111,8 @@ const result = {
     linkHoldoutMacroF1: link.macroF1 >= 0.98,
     linkLayoutHoldoutAccuracy: linkLayout.accuracy >= 0.99,
     linkLayoutHoldoutMacroF1: linkLayout.macroF1 >= 0.98,
+    tableLayoutHoldoutAccuracy: tableLayout.accuracy >= 0.99,
+    tableLayoutHoldoutMacroF1: tableLayout.macroF1 >= 0.98,
     uiCorrectionsGate: uiCorrections.accuracy >= 1,
   },
 };

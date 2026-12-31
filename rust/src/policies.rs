@@ -894,6 +894,67 @@ regex_static!(LAYOUT_BULLET_RE, r"^\s*(?:[-*+]|\d+[.)])\s+");
 /// Pure-code two-class link layout policy: `inline_compact` (text + button
 /// adjacent on the same row) vs `standalone` (link-only line).
 /// Pure-code execution progress stage: research, modify, verify or other.
+/// Pure-code Markdown table layout policy: 2 cols -> kv_rows, 3-4 ->
+/// native_table, 5+ -> row_cards, no pipe header -> fallback_markdown.
+pub fn classify_table_layout_by_code(raw: &str) -> PolicyPrediction {
+    let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let header = normalized
+        .lines()
+        .map(str::trim)
+        .find(|line| line.starts_with('|') && line.ends_with('|'));
+    let Some(header) = header else {
+        return PolicyPrediction {
+            label: "fallback_markdown",
+            confidence: 0.9,
+            margin: 0.8,
+            reason: "no_pipe_header".to_string(),
+        };
+    };
+    let body = &header[1..header.len() - 1];
+    let mut cells = 0usize;
+    let mut chars = body.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            let _ = chars.next();
+            continue;
+        }
+        if ch == '|' {
+            cells += 1;
+        }
+    }
+    cells += 1;
+    if cells < 2 {
+        return PolicyPrediction {
+            label: "fallback_markdown",
+            confidence: 0.9,
+            margin: 0.8,
+            reason: "single_column".to_string(),
+        };
+    }
+    if cells == 2 {
+        return PolicyPrediction {
+            label: "kv_rows",
+            confidence: 0.96,
+            margin: 0.92,
+            reason: format!("columns_{cells}"),
+        };
+    }
+    if cells <= 4 {
+        return PolicyPrediction {
+            label: "native_table",
+            confidence: 0.95,
+            margin: 0.9,
+            reason: format!("columns_{cells}"),
+        };
+    }
+    PolicyPrediction {
+        label: "row_cards",
+        confidence: 0.96,
+        margin: 0.92,
+        reason: format!("columns_{cells}"),
+    }
+}
+
 pub fn classify_progress_stage_by_code(raw: &str) -> PolicyPrediction {
     let lower = raw.trim().to_lowercase();
     if lower.is_empty() {

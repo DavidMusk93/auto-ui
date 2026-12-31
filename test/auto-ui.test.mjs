@@ -10,6 +10,7 @@ import {
   classifyLinkPermission,
   classifyLinkLayout,
   classifyProgressStage,
+  classifyTableLayout,
   conciseTitle,
   sanitizeAutoUiText,
   autoUiModelInfo,
@@ -22,6 +23,7 @@ import {
   AUTO_UI_LINK_LABELS,
   AUTO_UI_LINK_LAYOUT_LABELS,
   AUTO_UI_PROGRESS_STAGE_LABELS,
+  AUTO_UI_TABLE_LAYOUT_LABELS,
 } from '../dist/auto-ui-features.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,6 +41,7 @@ test('pure-code policies expose shared labels and feature contract', () => {
   assert.deepEqual(info.linkLabels, [...AUTO_UI_LINK_LABELS]);
   assert.deepEqual(info.linkLayoutLabels, [...AUTO_UI_LINK_LAYOUT_LABELS]);
   assert.deepEqual(info.progressStageLabels, [...AUTO_UI_PROGRESS_STAGE_LABELS]);
+  assert.deepEqual(info.tableLayoutLabels, [...AUTO_UI_TABLE_LAYOUT_LABELS]);
   assert.equal(info.linkPolicy, 'classifyLinkByCode');
   assert.equal(info.linkLayoutPolicy, 'classifyLinkLayoutByCode');
   assert.equal(info.features.length, 113);
@@ -91,6 +94,13 @@ test('golden fixture matches features, predictions and sanitizer exactly', () =>
     assert.ok(Math.abs(stage.confidence - sample.confidence) < 0.002, `progress confidence ${sample.name}`);
     assert.equal(stage.reason, sample.reason, `progress reason ${sample.name}`);
   }
+  assert.ok(golden.tableLayout.length >= 5);
+  for (const sample of golden.tableLayout) {
+    const layout = classifyTableLayout(sample.text);
+    assert.equal(layout.label, sample.label, `table layout ${sample.name}`);
+    assert.ok(Math.abs(layout.confidence - sample.confidence) < 0.002, `table layout confidence ${sample.name}`);
+    assert.equal(layout.reason, sample.reason, `table layout reason ${sample.name}`);
+  }
 });
 
 test('sanitizer strips ANSI/control/zero-width and normalizes blank lines', () => {
@@ -142,4 +152,12 @@ test('progress stage policy reads actual tool detail', () => {
   assert.equal(classifyProgressStage('edit · src/render.rs').label, 'modify');
   assert.equal(classifyProgressStage('bash · cargo test --offline --locked').label, 'verify');
   assert.equal(classifyProgressStage('bash · ssh d2 hostname').label, 'other');
+});
+
+
+test('table layout policy keeps headers in-grid and avoids wide ambiguity', () => {
+  assert.equal(classifyTableLayout('| 对象 | 观测结果 |\n| --- | --- |\n| x | y |').label, 'kv_rows');
+  assert.equal(classifyTableLayout('| a | b | c | d |\n| --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 |').label, 'native_table');
+  assert.equal(classifyTableLayout('| a | b | c | d | e |\n| --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 |').label, 'row_cards');
+  assert.equal(classifyTableLayout('prose only').label, 'fallback_markdown');
 });

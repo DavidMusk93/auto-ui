@@ -428,3 +428,7 @@ export type AutoUiLinkLayoutLabel = (typeof AUTO_UI_LINK_LAYOUT_LABELS)[number];
 /** Progress-stage classes used by execution progress cards. */
 export const AUTO_UI_PROGRESS_STAGE_LABELS = ['research', 'modify', 'verify', 'other'] as const;
 export type AutoUiProgressStage = (typeof AUTO_UI_PROGRESS_STAGE_LABELS)[number];
+
+/** Markdown table layout classes chosen by column count. */
+export const AUTO_UI_TABLE_LAYOUT_LABELS = ['kv_rows', 'native_table', 'row_cards', 'fallback_markdown'] as const;
+export type AutoUiTableLayout = (typeof AUTO_UI_TABLE_LAYOUT_LABELS)[number];
