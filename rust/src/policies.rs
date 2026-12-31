@@ -80,6 +80,8 @@ regex_static!(
 );
 regex_static!(ENV_LINE, r"^[A-Z_]{2,}=");
 regex_static!(MD_LIST_LINE, r"^(?:[-*+]\s+|\d+[.)]\s+)");
+regex_static!(MD_BOLD_BULLET_LINE, r"^\s?[-*+]\s+\*\*[^*]+\*\*");
+regex_static!(MD_BULLET_LINE, r"^\s*[-*+]\s+");
 regex_static!(INI_SECTION, r"^\[[A-Za-z0-9_.-]+\]$");
 regex_static!(COMMENT_HASH, r"^#\s*");
 regex_static!(
@@ -1406,5 +1408,50 @@ pub fn classify_lang_by_code(raw: &str) -> PolicyPrediction {
         confidence,
         margin: round4(margin_raw),
         reason: format!("code_score={best_score}_vs_{}", second_score.max(0)),
+    }
+}
+
+
+/// Pure-code list layout policy. A section body with >=2 top-level bold bullet
+/// groups and nested child bullets is promoted to layered sections instead of
+/// one flat evidence wall.
+pub fn classify_list_layout_by_code(raw: &str) -> PolicyPrediction {
+    let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let lines: Vec<&str> = normalized
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .collect();
+    let mut groups = 0usize;
+    let mut nested_children = 0usize;
+    let mut inside_group = false;
+    for line in lines {
+        let indent = line
+            .chars()
+            .take_while(|ch| *ch == ' ' || *ch == '\t')
+            .count();
+        let trimmed = line.trim();
+        if indent <= 1 && MD_BOLD_BULLET_LINE.is_match(trimmed) {
+            groups += 1;
+            inside_group = true;
+        } else if inside_group && indent >= 2 && MD_BULLET_LINE.is_match(trimmed) {
+            nested_children += 1;
+        } else if indent <= 1 && !trimmed.starts_with("- ") && !trimmed.starts_with("* ") {
+            inside_group = false;
+        }
+    }
+    if groups >= 2 && nested_children >= 2 && nested_children >= groups {
+        PolicyPrediction {
+            label: "nested_sections",
+            confidence: 0.96,
+            margin: 0.9,
+            reason: format!("nested_groups={groups}_children={nested_children}"),
+        }
+    } else {
+        PolicyPrediction {
+            label: "flat_list",
+            confidence: 0.94,
+            margin: 0.84,
+            reason: format!("groups={groups}_children={nested_children}"),
+        }
     }
 }

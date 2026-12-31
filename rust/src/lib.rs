@@ -928,6 +928,7 @@ const LINK_LABELS: &[&str] = &["public", "restricted"];
 const LINK_LAYOUT_LABELS: &[&str] = &["inline_compact", "standalone"];
 const PROGRESS_STAGE_LABELS: &[&str] = &["research", "modify", "verify", "other"];
 const TABLE_LAYOUT_LABELS: &[&str] = &["kv_rows", "native_table", "row_cards", "fallback_markdown"];
+const LIST_LAYOUT_LABELS: &[&str] = &["nested_sections", "flat_list"];
 
 pub fn classify_block(raw: &str) -> AutoUiPrediction {
     let prediction = policies::classify_block_by_code(raw);
@@ -950,6 +951,17 @@ pub struct LinkPrediction {
 /// Classify Markdown table layout (`kv_rows`/`native_table`/`row_cards`/`fallback_markdown`).
 pub fn classify_table_layout(raw: &str) -> LinkPrediction {
     let prediction = policies::classify_table_layout_by_code(raw);
+    LinkPrediction {
+        label: prediction.label.to_string(),
+        confidence: round4(prediction.confidence),
+        margin: round4(prediction.margin.clamp(0.0, 1.0)),
+        reason: prediction.reason,
+    }
+}
+
+/// Classify a section body as layered nested bullet groups or a flat list.
+pub fn classify_list_layout(raw: &str) -> LinkPrediction {
+    let prediction = policies::classify_list_layout_by_code(raw);
     LinkPrediction {
         label: prediction.label.to_string(),
         confidence: round4(prediction.confidence),
@@ -1011,6 +1023,7 @@ pub fn model_info() -> Value {
         "linkLayoutLabels": LINK_LAYOUT_LABELS,
         "progressStageLabels": PROGRESS_STAGE_LABELS,
         "tableLayoutLabels": TABLE_LAYOUT_LABELS,
+        "listLayoutLabels": LIST_LAYOUT_LABELS,
         "features": FEATURE_COUNT,
         "wordHashStart": WORD_HASH_START,
         "blockPolicyLoaded": true,
@@ -1551,6 +1564,13 @@ mod tests {
                 sample.name
             );
         }
+    }
+
+    #[test]
+    fn nested_bold_bullet_groups_are_layered_sections() {
+        let body = "- **mirror 实测**（node00:7540）：\n  - 超时返回 error，rows=0\n  - cancel-to-stop 764ms\n- **TLA 建模**：\n  - baseline pass\n  - 6 mutations fail";
+        assert_eq!(classify_list_layout(body).label, "nested_sections");
+        assert_eq!(classify_list_layout("- plain\n- flat").label, "flat_list");
     }
 
     #[test]

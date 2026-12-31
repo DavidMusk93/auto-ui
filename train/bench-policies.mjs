@@ -81,6 +81,7 @@ const correctionResults = correctionRows.map((row) => {
   else if (row.kind === 'table_layout') got = core.classifyTableLayout(row.input).label;
   else if (row.kind === 'block_layout') got = core.classifyAutoUiBlock(row.input).label;
   else if (row.kind === 'summary') got = core.summaryFromMarkdown(row.input);
+  else if (row.kind === 'list_layout') got = core.classifyListLayout(row.input).label;
   else throw new Error(`unknown ui correction kind: ${row.kind}`);
   return { kind: row.kind, input: row.input, expected: row.label, got, ok: got === row.label };
 });

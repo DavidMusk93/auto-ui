@@ -28,12 +28,14 @@ import {
   type AutoUiProgressStage,
   AUTO_UI_TABLE_LAYOUT_LABELS,
   type AutoUiTableLayout,
+  AUTO_UI_LIST_LAYOUT_LABELS,
+  type AutoUiListLayout,
 } from './auto-ui-features.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_MODEL } from './auto-ui-model.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_LANG_MODEL } from './auto-ui-lang-model.js';
-import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode, classifyProgressStageByCode, classifyTableLayoutByCode, conciseTitleByCode, summaryFromMarkdownByCode } from './auto-ui-policies.js';
+import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode, classifyProgressStageByCode, classifyTableLayoutByCode, classifyListLayoutByCode, conciseTitleByCode, summaryFromMarkdownByCode } from './auto-ui-policies.js';
 
 type TreeNode = number[] | [number, number, TreeNode, TreeNode];
 
@@ -300,6 +302,24 @@ export function classifyTableLayout(raw: unknown): AutoUiTableLayoutPrediction {
   };
 }
 
+export type AutoUiListLayoutPrediction = {
+  label: AutoUiListLayout;
+  confidence: number;
+  margin: number;
+  reason: string;
+};
+
+/** Classify a section body as layered nested bullet groups or a flat list. */
+export function classifyListLayout(raw: unknown): AutoUiListLayoutPrediction {
+  const result = classifyListLayoutByCode(String(raw ?? ''));
+  return {
+    label: result.label,
+    confidence: Math.round(Math.max(0, Math.min(0.9999, result.confidence)) * 10000) / 10000,
+    margin: Math.round(Math.max(0, Math.min(1, result.margin)) * 10000) / 10000,
+    reason: result.reason,
+  };
+}
+
 /** Concise header title (<=24 CJK / 48 ASCII chars) from Markdown lead text. */
 export function conciseTitle(raw: unknown, maxChars = 24): string {
   return conciseTitleByCode(String(raw ?? ''), maxChars);
@@ -311,7 +331,7 @@ export function summaryFromMarkdown(raw: unknown, fallback = '', maxChars = 240)
 }
 
 export function autoUiModelInfo(): {
-  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[]; linkLabels: string[]; linkLayoutLabels: string[]; progressStageLabels: string[]; tableLayoutLabels: string[];
+  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[]; linkLabels: string[]; linkLayoutLabels: string[]; progressStageLabels: string[]; tableLayoutLabels: string[]; listLayoutLabels: string[];
   blockPolicy: string; langPolicy: string; linkPolicy: string; linkLayoutPolicy: string; tableLayoutPolicy: string; policySourceBytes: number;
 } {
   return {
@@ -324,6 +344,7 @@ export function autoUiModelInfo(): {
     linkLayoutLabels: AUTO_UI_LINK_LAYOUT_LABELS.slice(),
     progressStageLabels: AUTO_UI_PROGRESS_STAGE_LABELS.slice(),
     tableLayoutLabels: AUTO_UI_TABLE_LAYOUT_LABELS.slice(),
+    listLayoutLabels: AUTO_UI_LIST_LAYOUT_LABELS.slice(),
     blockPolicy: 'classifyBlockByCode',
     langPolicy: 'classifyLangByCode',
     linkPolicy: 'classifyLinkByCode',

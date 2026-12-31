@@ -47,6 +47,7 @@ raw text / Markdown block
 | Summary policy | prose-only summary; skips headings, fences, tables, lists, blockquotes and link-only lines |
 | Progress stage (4) | `research`, `modify`, `verify`, `other` from full `tool · detail` |
 | Table layout (4) | `kv_rows` (2-col with in-grid header), `native_table` (3-4 cols), `row_cards` (5+ cols), `fallback_markdown` |
+| List layout (2) | `nested_sections` (bold bullet groups with child bullets become layered section cards), `flat_list` |
 
 ## Repository layout
 

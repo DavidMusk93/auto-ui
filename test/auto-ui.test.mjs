@@ -13,6 +13,7 @@ import {
   classifyTableLayout,
   conciseTitle,
   summaryFromMarkdown,
+  classifyListLayout,
   sanitizeAutoUiText,
   autoUiModelInfo,
 } from '../dist/auto-ui-core.js';
@@ -63,6 +64,12 @@ test('verification bullets stay prose and summary skips structural markdown', ()
     summaryFromMarkdown('## 交付结果\n\n| 仓库 | 分支 |\n| --- | --- |\n| tide/velox | main |', 'fallback'),
     'fallback'
   );
+});
+
+test('nested bold bullet groups are classified for layered sections', () => {
+  const body = '- **mirror 实测**（node00:7540）：\n  - 超时返回 error，rows=0\n  - cancel-to-stop 764ms\n- **TLA 建模**：\n  - baseline pass\n  - 6 mutations fail';
+  assert.equal(classifyListLayout(body).label, 'nested_sections');
+  assert.equal(classifyListLayout('- plain item\n- another item').label, 'flat_list');
 });
 
 test('golden fixture matches features, predictions and sanitizer exactly', () => {

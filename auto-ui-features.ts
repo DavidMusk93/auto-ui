@@ -432,3 +432,7 @@ export type AutoUiProgressStage = (typeof AUTO_UI_PROGRESS_STAGE_LABELS)[number]
 /** Markdown table layout classes chosen by column count. */
 export const AUTO_UI_TABLE_LAYOUT_LABELS = ['kv_rows', 'native_table', 'row_cards', 'fallback_markdown'] as const;
 export type AutoUiTableLayout = (typeof AUTO_UI_TABLE_LAYOUT_LABELS)[number];
+
+/** List layout classes: nested bold bullet groups should become layered sections. */
+export const AUTO_UI_LIST_LAYOUT_LABELS = ['nested_sections', 'flat_list'] as const;
+export type AutoUiListLayout = (typeof AUTO_UI_LIST_LAYOUT_LABELS)[number];

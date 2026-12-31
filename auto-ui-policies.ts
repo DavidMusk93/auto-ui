@@ -6,7 +6,7 @@
 //   1. `classifyBlockByCode(text)` — 12-class UI block router
 //   2. `classifyLangByCode(text)`  — 11-class code-language detector
 
-import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel, AutoUiLinkLayoutLabel, AutoUiProgressStage, AutoUiTableLayout } from './auto-ui-features.js';
+import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel, AutoUiLinkLayoutLabel, AutoUiProgressStage, AutoUiTableLayout, AutoUiListLayout } from './auto-ui-features.js';
 
 export interface CodePolicyPrediction<L extends string> {
   label: L;
@@ -491,4 +491,33 @@ export function summaryFromMarkdownByCode(raw: string, fallback = '', maxChars =
   const chars = [...source.replace(/\s+/g, ' ')];
   if (chars.length <= maxChars) return chars.join('');
   return chars.slice(0, maxChars).join('');
+}
+
+
+/**
+ * Pure-code list layout policy. A section body with >=2 top-level bold bullet
+ * groups and nested child bullets (for example `- **mirror 实测**：` followed by
+ * indented evidence) is promoted to layered sections instead of one flat wall.
+ */
+export function classifyListLayoutByCode(raw: string): CodePolicyPrediction<AutoUiListLayout> {
+  const lines = String(raw || '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trimEnd()).filter((l) => l.trim());
+  let groups = 0;
+  let nestedChildren = 0;
+  let insideGroup = false;
+  for (const line of lines) {
+    const indent = line.length - line.trimStart().length;
+    const t = line.trim();
+    if (/^[-*+]\s+\*\*[^*]+\*\*/.test(t) && indent <= 1) {
+      groups += 1;
+      insideGroup = true;
+    } else if (insideGroup && /^[-*+]\s+/.test(t) && indent >= 2) {
+      nestedChildren += 1;
+    } else if (indent <= 1 && !t.startsWith('- ')) {
+      insideGroup = false;
+    }
+  }
+  if (groups >= 2 && nestedChildren >= 2 && nestedChildren >= groups) {
+    return { label: 'nested_sections', confidence: 0.96, margin: 0.9, reason: `nested_groups=${groups}_children=${nestedChildren}` };
+  }
+  return { label: 'flat_list', confidence: 0.94, margin: 0.84, reason: `groups=${groups}_children=${nestedChildren}` };
 }
