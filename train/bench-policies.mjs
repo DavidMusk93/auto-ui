@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+// Apples-to-apples benchmark for Auto-UI pure-code Heuristic-Learning policies.
+// Usage: node train/bench-policies.mjs [--check]
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { performance } from 'node:perf_hooks';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
+const CHECK = process.argv.includes('--check');
+
+async function loadBuilt() {
+  try {
+    const core = await import(join(root, 'dist', 'auto-ui-core.js'));
+    const corpus = await import(join(root, 'train', 'corpus.mjs'));
+    return { core, corpus };
+  } catch (error) {
+    console.error('missing dist build; run "npm run build" first');
+    throw error;
+  }
+}
+
+function macroF1(preds, labels) {
+  const classes = [...new Set([...preds, ...labels])];
+  let sum = 0;
+  for (const c of classes) {
+    let tp = 0, fp = 0, fn = 0;
+    for (let i = 0; i < labels.length; i++) {
+      if (preds[i] === c && labels[i] === c) tp++;
+      else if (preds[i] === c && labels[i] !== c) fp++;
+      else if (preds[i] !== c && labels[i] === c) fn++;
+    }
+    const p = tp + fp ? tp / (tp + fp) : 0;
+    const r = tp + fn ? tp / (tp + fn) : 0;
+    sum += p + r ? (2 * p * r) / (p + r) : 0;
+  }
+  return sum / Math.max(1, classes.length);
+}
+
+function evaluate(name, samples, classify) {
+  const t0 = performance.now();
+  const preds = samples.map((sample) => classify(sample.text));
+  const ms = performance.now() - t0;
+  const labels = samples.map((sample) => sample.label);
+  let correct = 0;
+  const misses = [];
+  for (let i = 0; i < samples.length; i++) {
+    if (preds[i] === labels[i]) correct++;
+    else if (misses.length < 8) misses.push({ expected: labels[i], got: preds[i], family: samples[i].family });
+  }
+  return {
+    name,
+    n: samples.length,
+    accuracy: Number((correct / samples.length).toFixed(4)),
+    macroF1: Number(macroF1(preds, labels).toFixed(4)),
+    usPerSample: Number(((ms * 1000) / samples.length).toFixed(1)),
+    misses,
+  };
+}
+
+const { core, corpus } = await loadBuilt();
+const blockHoldout = corpus.generateCorpus({ seed: 20261226, trainPerFamily: 24, holdoutPerFamily: 16 }).holdout;
+const langHoldout = corpus.generateLangCorpus({ seed: 20261227, trainPerFamily: 24, holdoutPerFamily: 16 }).holdout;
+const block = evaluate('auto-ui-block', blockHoldout, (text) => core.classifyAutoUiBlock(text).label);
+const lang = evaluate('auto-ui-lang', langHoldout, (text) => core.classifyCodeLanguage(text).lang);
+const policyBytes = readFileSync(join(root, 'auto-ui-policies.ts')).length;
+const blockBytes = readFileSync(join(root, 'models', 'auto-ui-model.json')).length;
+const langBytes = readFileSync(join(root, 'models', 'auto-ui-lang-model.json')).length;
+const result = {
+  schema_version: 1,
+  mode: 'pure-code',
+  policySourceBytes: policyBytes,
+  legacyModelBytes: { block: blockBytes, lang: langBytes },
+  block,
+  lang,
+  gates: {
+    blockHoldoutAccuracy: block.accuracy >= 0.99,
+    blockHoldoutMacroF1: block.macroF1 >= 0.98,
+    langHoldoutAccuracy: lang.accuracy >= 0.99,
+    langHoldoutMacroF1: lang.macroF1 >= 0.98,
+  },
+};
+if (CHECK) {
+  const ok = Object.values(result.gates).every(Boolean);
+  console.log(JSON.stringify(result, null, 2));
+  if (!ok) {
+    console.error('policy benchmark gate failed');
+    process.exit(1);
+  }
+  console.log('auto-ui policy benchmark: gates pass');
+} else {
+  console.log(JSON.stringify(result, null, 2));
+}

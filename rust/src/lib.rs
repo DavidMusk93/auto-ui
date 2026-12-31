@@ -1,5 +1,5 @@
-//! Shared Auto-UI block router: 12-class block model, 11-class code-language
-//! detector, sanitizer and structural validators.
+//! Shared Auto-UI block router: 12-class pure-code block policy, 11-class
+//! pure-code code-language detector, sanitizer and structural validators.
 //!
 //! Mirrors the TypeScript runtime (`auto-ui-features.ts` + `auto-ui-core.ts`)
 //! field for field. Renderers remain product-owned: they map labels to native
@@ -12,22 +12,13 @@ use regex::Regex;
 use serde::Serialize;
 use serde_json::{json, Value};
 
-use crate::model::{Classifier, Prediction};
-
 pub mod model;
+pub mod policies;
 pub mod visual;
-
-const BLOCK_MODEL: &str = include_str!("../../models/auto-ui-model.json");
-const LANG_MODEL: &str = include_str!("../../models/auto-ui-lang-model.json");
 
 pub const FEATURE_COUNT: usize = 113;
 pub const WORD_HASH_START: usize = 81;
 const WORD_BUCKETS: usize = 32;
-
-static BLOCK_CLASSIFIER: LazyLock<Option<Classifier>> =
-    LazyLock::new(|| Classifier::from_json(BLOCK_MODEL).ok());
-static LANG_CLASSIFIER: LazyLock<Option<Classifier>> =
-    LazyLock::new(|| Classifier::from_json(LANG_MODEL).ok());
 
 macro_rules! regex_static {
     ($name:ident, $pat:expr) => {
@@ -861,90 +852,99 @@ pub struct AutoUiPrediction {
     pub margin: f32,
     pub entropy: f32,
     pub probabilities: Vec<f32>,
+    pub reason: String,
 }
 
 fn round4(value: f64) -> f32 {
     ((value * 10000.0).round() / 10000.0) as f32
 }
 
-fn to_auto(prediction: Prediction) -> AutoUiPrediction {
-    let n = prediction.probabilities.len();
-    let mut best_prob = 0.0f64;
-    let mut best_idx = 0usize;
-    for (idx, prob) in prediction.probabilities.iter().enumerate() {
-        let p = f64::from(*prob);
-        if p > best_prob {
-            best_prob = p;
-            best_idx = idx;
+fn policy_to_auto(
+    text: &str,
+    prediction: policies::PolicyPrediction,
+    labels: &[&str],
+    mask_word_hash: bool,
+) -> AutoUiPrediction {
+    let mut features = extract_features(text);
+    if mask_word_hash {
+        for value in features.iter_mut().skip(WORD_HASH_START) {
+            *value = 0;
         }
     }
-    let second_prob = prediction
-        .probabilities
+    let k = labels.len();
+    let winner = labels
         .iter()
-        .enumerate()
-        .filter(|(idx, _)| *idx != best_idx)
-        .map(|(_, prob)| f64::from(*prob))
-        .fold(0.0f64, f64::max);
+        .position(|label| *label == prediction.label)
+        .unwrap_or(0);
+    let confidence = prediction.confidence.clamp(0.0, 0.9999);
+    let rest = if k > 1 {
+        (1.0 - confidence) / (k - 1) as f64
+    } else {
+        0.0
+    };
+    let mut probabilities = Vec::with_capacity(k);
     let mut entropy = 0.0f64;
-    for prob in &prediction.probabilities {
-        let p = f64::from(*prob);
+    for index in 0..k {
+        let p = if index == winner { confidence } else { rest };
         if p > 1e-12 {
             entropy -= p * p.ln();
         }
+        probabilities.push(p as f32);
     }
-    let max_entropy = f64::from((n.max(2) as f32).ln());
+    let max_entropy = ((k.max(2)) as f64).ln();
     let normalized = if max_entropy > 0.0 {
         (entropy / max_entropy).clamp(0.0, 1.0)
     } else {
         0.0
     };
     AutoUiPrediction {
-        label: prediction.label,
-        confidence: prediction.confidence,
-        margin: round4((best_prob - second_prob).max(0.0)),
+        label: prediction.label.to_string(),
+        confidence: round4(confidence),
+        margin: round4(prediction.margin.clamp(0.0, 1.0)),
         entropy: round4(normalized),
-        probabilities: prediction.probabilities,
+        probabilities,
+        reason: prediction.reason,
     }
 }
 
-fn fallback(label: &str) -> AutoUiPrediction {
-    AutoUiPrediction {
-        label: label.to_string(),
-        confidence: 0.0,
-        margin: 0.0,
-        entropy: 0.0,
-        probabilities: Vec::new(),
-    }
-}
+const BLOCK_LABELS: &[&str] = &[
+    "prose",
+    "table",
+    "code",
+    "diff",
+    "log",
+    "diagram",
+    "kv",
+    "checklist",
+    "callout",
+    "chart-data",
+    "json",
+    "trace-noise",
+];
+const LANG_LABELS: &[&str] = &[
+    "rust", "js", "py", "c", "go", "sh", "sql", "tla", "json", "html", "java",
+];
 
 pub fn classify_block(raw: &str) -> AutoUiPrediction {
-    let features = extract_features(raw);
-    match BLOCK_CLASSIFIER.as_ref() {
-        Some(model) => to_auto(model.predict(&features)),
-        None => fallback("prose"),
-    }
+    let prediction = policies::classify_block_by_code(raw);
+    policy_to_auto(raw, prediction, BLOCK_LABELS, false)
 }
 
 pub fn classify_code_language(raw: &str) -> AutoUiPrediction {
-    let mut features = extract_features(raw);
-    for value in features.iter_mut().skip(WORD_HASH_START) {
-        *value = 0;
-    }
-    match LANG_CLASSIFIER.as_ref() {
-        Some(model) => to_auto(model.predict(&features)),
-        None => fallback("sh"),
-    }
+    let prediction = policies::classify_lang_by_code(raw);
+    policy_to_auto(raw, prediction, LANG_LABELS, true)
 }
 
 pub fn model_info() -> Value {
     json!({
-        "source": "auto-ui v2 model (shared TS + Rust runtime)",
-        "labels": ["prose","table","code","diff","log","diagram","kv","checklist","callout","chart-data","json","trace-noise"],
-        "langLabels": ["rust","js","py","c","go","sh","sql","tla","json","html","java"],
+        "source": "auto-ui v3 pure-code heuristic policies (shared TS + Rust runtime)",
+        "mode": "pure-code",
+        "labels": BLOCK_LABELS,
+        "langLabels": LANG_LABELS,
         "features": FEATURE_COUNT,
         "wordHashStart": WORD_HASH_START,
-        "blockModelLoaded": BLOCK_CLASSIFIER.is_some(),
-        "langModelLoaded": LANG_CLASSIFIER.is_some(),
+        "blockPolicyLoaded": true,
+        "langPolicyLoaded": true,
     })
 }
 
@@ -1330,6 +1330,7 @@ mod tests {
         assert!(!validate_block("- [x] only one", "checklist"));
         assert!(validate_block("> note\n> second", "callout"));
         assert!(validate_block("chat_id: oc_1\nstate: ready", "kv"));
-        assert!(model_info()["blockModelLoaded"].as_bool().unwrap_or(false));
+        assert_eq!(model_info()["mode"], "pure-code");
+        assert!(model_info()["blockPolicyLoaded"].as_bool().unwrap_or(false));
     }
 }

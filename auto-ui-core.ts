@@ -25,6 +25,7 @@ import {
 import { AUTO_UI_MODEL } from './auto-ui-model.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_LANG_MODEL } from './auto-ui-lang-model.js';
+import { classifyBlockByCode, classifyLangByCode } from './auto-ui-policies.js';
 
 type TreeNode = number[] | [number, number, TreeNode, TreeNode];
 
@@ -50,6 +51,8 @@ export type AutoUiPrediction = {
   scores: Record<string, number>;
   /** Quantized integer feature vector, exposed for diagnostics and tests. */
   features: number[];
+  /** Human-readable policy reason. */
+  reason?: string;
 };
 
 function walkTree(tree: TreeNode, x: number[]): number {
@@ -167,40 +170,68 @@ export function sanitizeAutoUiText(raw: unknown): string {
   return s;
 }
 
-/**
- * Classify one raw block into the Auto-UI taxonomy. Pure and deterministic.
- * The returned confidence is the temperature-calibrated softmax probability.
- */
-export function classifyAutoUiBlock(raw: unknown): AutoUiPrediction {
-  const result = predict(MODEL, LABELS, String(raw ?? ''));
-  return result as AutoUiPrediction;
+function policyToPrediction(
+  text: string,
+  result: { label: string; confidence: number; margin: number; reason: string },
+  labels: readonly string[],
+  maskWordHash = false,
+): AutoUiPrediction {
+  const features = extractAutoUiFeatures(text);
+  if (maskWordHash) {
+    for (let i = AUTO_UI_WORD_HASH_START; i < features.length; i++) features[i] = 0;
+  }
+  const k = labels.length;
+  const winner = labels.indexOf(result.label);
+  const confidence = Math.max(0, Math.min(0.9999, Number(result.confidence) || 0));
+  const margin = Math.max(0, Math.min(1, Number(result.margin) || 0));
+  const rest = k > 1 ? (1 - confidence) / (k - 1) : 0;
+  const probs = labels.map((_, index) => (index === winner ? confidence : rest));
+  let h = 0;
+  for (const p of probs) if (p > 1e-12) h -= p * Math.log(p);
+  const maxH = Math.log(Math.max(2, k));
+  const entropy = Math.min(1, Math.max(0, h / maxH));
+  const scores: Record<string, number> = {};
+  for (let index = 0; index < k; index++) scores[labels[index]] = Math.round(probs[index] * 10000) / 10000;
+  return {
+    label: result.label,
+    confidence: Math.round(confidence * 10000) / 10000,
+    margin: Math.round(margin * 10000) / 10000,
+    entropy: Math.round(entropy * 10000) / 10000,
+    scores,
+    features,
+    reason: result.reason,
+  } as AutoUiPrediction;
 }
 
-/** Classify the code language of a code-like block (11 languages). */
-export function classifyCodeLanguage(raw: unknown): { lang: AutoUiCodeLang; confidence: number; margin: number; entropy: number; scores: Record<string, number>; features: number[] } {
-  const result = predict(LANG_MODEL, LANG_LABELS, String(raw ?? ''), true);
-  return { lang: result.label as AutoUiCodeLang, confidence: result.confidence, margin: result.margin, entropy: result.entropy, scores: result.scores, features: result.features };
+/**
+ * Classify one raw block into the Auto-UI taxonomy with the pure-code
+ * Heuristic-Learning policy. Pure and deterministic.
+ */
+export function classifyAutoUiBlock(raw: unknown): AutoUiPrediction {
+  const text = String(raw ?? '');
+  return policyToPrediction(text, classifyBlockByCode(text), LABELS, false);
+}
+
+/** Classify the code language of a code-like block (11 languages) by pure code. */
+export function classifyCodeLanguage(raw: unknown): AutoUiPrediction & { lang: AutoUiCodeLang } {
+  const text = String(raw ?? '');
+  const result = classifyLangByCode(text);
+  const prediction = policyToPrediction(text, result, LANG_LABELS, true);
+  return { ...prediction, lang: result.label };
 }
 
 export function autoUiModelInfo(): {
-  version: number; labels: string[]; features: string[]; treeCount: number; linearClasses: number; ruleCount: number; leafScale: number; temperature: number;
-  langLabels: string[]; langTreeCount: number; langLinearClasses: number; langRuleCount: number; langTemperature: number;
+  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[];
+  blockPolicy: string; langPolicy: string; policySourceBytes: number;
 } {
-  const blockTrees = MODEL.trees || [];
-  const langTrees = LANG_MODEL.trees || [];
   return {
-    version: Number(MODEL.version) || 0,
+    mode: 'pure-code',
+    version: 3,
     labels: LABELS.slice(),
     features: AUTO_UI_FEATURES.slice(),
-    treeCount: blockTrees.reduce((n: number, ts: any[]) => n + ts.length, 0),
-    linearClasses: (MODEL.weights || []).length,
-    ruleCount: (MODEL.rules || []).length,
-    leafScale: LEAF_SCALE,
-    temperature: TEMPERATURE,
     langLabels: LANG_LABELS.slice(),
-    langTreeCount: langTrees.reduce((n: number, ts: any[]) => n + ts.length, 0),
-    langLinearClasses: (LANG_MODEL.weights || []).length,
-    langRuleCount: (LANG_MODEL.rules || []).length,
-    langTemperature: LANG_TEMPERATURE,
+    blockPolicy: 'classifyBlockByCode',
+    langPolicy: 'classifyLangByCode',
+    policySourceBytes: 17272,
   };
 }

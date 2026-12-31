@@ -21,28 +21,19 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const golden = JSON.parse(readFileSync(join(root, 'tests', 'golden.json'), 'utf8'));
 
-test('model artifacts expose shared labels and feature contract', () => {
+test('pure-code policies expose shared labels and feature contract', () => {
   const info = autoUiModelInfo();
+  assert.equal(info.mode, 'pure-code');
+  assert.equal(info.blockPolicy, 'classifyBlockByCode');
+  assert.equal(info.langPolicy, 'classifyLangByCode');
   assert.deepEqual(info.labels, [...AUTO_UI_LABELS]);
   assert.deepEqual(info.features, [...AUTO_UI_FEATURES]);
   assert.deepEqual(info.langLabels, [...AUTO_UI_CODE_LANGS]);
   assert.equal(info.features.length, 113);
-  assert.equal(info.treeCount, 0);
-  assert.equal(info.linearClasses, 12);
-  assert.equal(info.ruleCount, 6);
-  assert.equal(info.langTreeCount, 0);
-  assert.equal(info.langLinearClasses, 11);
-  assert.equal(info.langRuleCount, 1);
   const block = JSON.parse(readFileSync(join(root, 'models', 'auto-ui-model.json'), 'utf8'));
   const lang = JSON.parse(readFileSync(join(root, 'models', 'auto-ui-lang-model.json'), 'utf8'));
   assert.equal(block.featureCount, 113);
   assert.equal(lang.featureCount, 113);
-  assert.equal(block.approach, 'heuristic-ridge');
-  assert.equal(lang.approach, 'heuristic-ridge');
-  assert.equal(block.weights.length, 12);
-  assert.equal(lang.weights.length, 11);
-  assert.equal(block.rules.length, 6);
-  assert.equal(lang.rules.length, 1);
 });
 
 test('golden fixture matches features, predictions and sanitizer exactly', () => {

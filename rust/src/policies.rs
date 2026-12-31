@@ -1,0 +1,852 @@
+//! Pure-code Heuristic-Learning policies for the Auto-UI block router and
+//! code-language detector. Mirrors `auto-ui-policies.ts` rule for rule.
+
+use std::sync::LazyLock;
+
+use regex::Regex;
+use serde_json::Value;
+
+pub struct PolicyPrediction {
+    pub label: &'static str,
+    pub confidence: f64,
+    pub margin: f64,
+    pub reason: String,
+}
+
+fn round4(value: f64) -> f64 {
+    (value * 10000.0).round() / 10000.0
+}
+
+macro_rules! regex_static {
+    ($name:ident, $pat:expr) => {
+        static $name: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new($pat).expect("auto-ui policy regex must compile"));
+    };
+}
+
+regex_static!(JSON_KEY_LINE, r#"^"[^"]+"\s*:"#);
+regex_static!(TABLE_SEP, r"^\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?$");
+regex_static!(
+    DIFF_HEADER,
+    r"^(?:diff --git |\*\*\* Begin Patch|\*\*\* Update File:|---\s+(?:a/|/dev/null|\S+\.\w+)|\+\+\+\s+(?:b/|/dev/null|\S+\.\w+)|@@(?:\s+-\d+|\s*$))"
+);
+regex_static!(CONFLICT_START, r"^<{7}");
+regex_static!(CONFLICT_END, r"^>{7}");
+regex_static!(QUOTE_LINE, r"^>\s*");
+regex_static!(
+    CHECK_LINE,
+    r"^(?:(?:[-*•]\s*)?\[[ xX✓✗]\]|[✓✔✗✘☑☐✅❌○●]\s+\S)"
+);
+regex_static!(
+    SPINNER_LINE,
+    r"(?:\[\d{2}:\d{2}:\d{2}\]\s*)?[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏◐◓◑◒]"
+);
+regex_static!(BOX_LINE, r"[┌┐└┘├┤┬┴┼─│═║╔╗╚╝]|(?:\+[-=]{2,}\+)");
+regex_static!(ARROW_LINE, r"(?:-->|<--|==>|->|<-|──▶|◀──|▼|▲)");
+regex_static!(BRACKET_OR_PIPE, r"\[[^\]]+\]|\|");
+regex_static!(ELAPSED_LINE, r"^\+\d+(?:\.\d+)?s\s*\|");
+regex_static!(
+    PROGRESS_GLYPH_LINE,
+    r"^(?:(?:\[\d{2}:\d{2}:\d{2}\]\s*)?[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏◐◓◑◒▶▷»•]|>>\s|!!\s|\[\d+%\]|\d+%\s*[|█▓░])"
+);
+regex_static!(
+    HEARTBEAT_LINE,
+    r"(?i)\b(?:heartbeat|keepalive|ping ok|polling|still waiting)\b"
+);
+regex_static!(
+    CHART_HINT,
+    r"(?im)^(?:chart|series|metric|plot|graph|bar|line|spark)\s*[:=]"
+);
+regex_static!(CSV_NUM_LINE, r"^[^,\t]+(?:[,\t]\s*-?\d+(?:\.\d+)?%?){1,}$");
+regex_static!(
+    KV_NUM_LINE,
+    r"(?i)^[A-Za-z0-9_.\-\u{4e00}-\u{9fff} ]{1,32}\s*[:=]\s*-?\d+(?:\.\d+)?(?:\s*(?:%|ms|s|kb|mb|gb|gib|qps|rps))?$"
+);
+regex_static!(
+    KV_STRUCT_KEY,
+    r"(?i)^(?:status|owner|repo|branch|commit|env|mode)\s*[:=]"
+);
+regex_static!(
+    TS_LINE,
+    r"^(?:\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}|\[\d{2}:\d{2}:\d{2}|\d{2}:\d{2}:\d{2}[.,]\d{3})"
+);
+regex_static!(
+    SEV_LINE,
+    r"(?i)\b(?:INFO|WARN(?:ING)?|ERROR|FATAL|DEBUG|TRACE|PANIC|FAIL(?:ED)?|PASS(?:ED)?|OK)\b|^(?:错误|警告|信息|失败|完成|通过|调试)[：:]|exit(?:ed with)? code \d+|test session starts"
+);
+regex_static!(
+    STACK_LINE,
+    r#"^\s*(?:at\s+\S+\s*\(|File "[^"]+", line \d+|Caused by:|Traceback\b|goroutine \d+)"#
+);
+regex_static!(ENV_LINE, r"^[A-Z_]{2,}=");
+regex_static!(INI_SECTION, r"^\[[A-Za-z0-9_.-]+\]$");
+regex_static!(COMMENT_HASH, r"^#\s*");
+regex_static!(
+    KV_LINE,
+    r"^(?:[-*•]\s+)?[A-Za-z0-9_.\-\u{4e00}-\u{9fff} ]{1,36}\s*(?:(?::|：)\s+\S|=\s*\S)"
+);
+regex_static!(URL_PREFIX, r"(?i)^(?:https?|ftp)://");
+regex_static!(
+    CODE_KW_RE,
+    r"\b(?:function|const|let|var|return|import|export|class|struct|impl|fn|def|pub|async|await|typedef|package|SELECT|FROM|WHERE)\b"
+);
+regex_static!(CODE_PUNCT_END, r"[;{}]\s*$");
+regex_static!(
+    BRACE_SEMI_LINE,
+    r"(?i)[{}();]$|^\s*(?:fn |pub |impl |struct |enum |def |class |function |const |let |var |import |from |#include|package |SELECT |CREATE |INSERT |export |return |if\s*\(|for\s*\(|while\s*\(|----\s*MODULE|</?[a-z]+[\s>])"
+);
+regex_static!(
+    SHELL_LINE,
+    r"^\s*(?:#!/|(?:\$\s+)?(?:git|npm|node|python3?|cargo|make|curl|ssh|cd|ls|grep|sed|awk|docker|kubectl|systemctl|echo|export|set -|for\s+\w+\s+in\b|done\b|fi\b))"
+);
+
+regex_static!(LANG_JSON_PREFIX, r#"(?m)^[\[{]\s*\n?\s*"[^"]+"\s*:"#);
+regex_static!(LANG_JS_KW, r"\b(?:function|const|let|var|return)\b");
+regex_static!(TLA_MODULE, r"----+\s*MODULE\s+\w+\s*----+");
+regex_static!(TLA_BAR, r"====+");
+regex_static!(
+    TLA_WORDS,
+    r"\b(?:EXTENDS|VARIABLES|CONSTANTS|ASSUME|THEOREM|UNCHANGED|SUBSET|DOMAIN|EXCEPT)\b"
+);
+regex_static!(
+    TLA_OPS,
+    r"/\\|\\/|\\in\b|\\subseteq\b|\[\][A-Za-z_]|<>|\\E\b|\\A\b|\|->"
+);
+regex_static!(TLA_DEF, r"(?m)^\s*[A-Za-z_]\w*\s*==\s*");
+regex_static!(TLA_SPEC, r"\b(?:Init|Next|Spec|TypeOK)\s*==");
+regex_static!(HTML_DOCTYPE, r"(?i)<!DOCTYPE\s+html>");
+regex_static!(
+    HTML_TAG,
+    r"(?i)<(?:html|head|body|div|span|section|article|main|nav|header|footer|form|input|button|table|thead|tbody|tr|td|th|ul|ol|li|script|style|link|meta|h[1-6]|p|a)\b[^>]*>"
+);
+regex_static!(
+    HTML_CLOSE,
+    r"(?i)</(?:div|span|section|body|html|p|a|ul|li|table|tr|td|form|button|script|style|h[1-6])>"
+);
+regex_static!(
+    HTML_ATTR,
+    r#"\b(?:class|href|src|aria-[a-z]+|data-[a-z-]+)="[^"]*""#
+);
+regex_static!(SQL_SELECT, r"(?is)\bSELECT\b[\s\S]{1,120}\bFROM\b");
+regex_static!(
+    SQL_DDL,
+    r"(?i)\b(?:CREATE\s+(?:VIRTUAL\s+)?TABLE|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|ALTER\s+TABLE|DROP\s+TABLE|WITH\s+\w+\s+AS\s*\()"
+);
+regex_static!(
+    SQL_CLAUSE,
+    r"(?i)\b(?:WHERE|GROUP\s+BY|ORDER\s+BY|INNER\s+JOIN|LEFT\s+JOIN|HAVING|LIMIT\s+\d+|PRIMARY\s+KEY|NOT\s+NULL|VARCHAR)\b"
+);
+regex_static!(SQL_INTEGER, r"\bINTEGER\b");
+regex_static!(SQL_CTX, r"(?i)\b(?:TABLE|CREATE|PRIMARY|COLUMN|NULL)\b");
+regex_static!(SQL_COMMENT, r"(?m)^\s*--");
+regex_static!(
+    RUST_FN,
+    r"\b(?:pub\s+)?(?:async\s+)?fn\s+[a-z_]\w*\s*(?:<[^>]+>)?\s*\("
+);
+regex_static!(RUST_LET_MUT, r"\blet\s+mut\b");
+regex_static!(
+    RUST_KEYWORDS,
+    r"\b(?:impl|trait|mod|crate|pub\(crate\)|match\s+\S+\s*\{)\b"
+);
+regex_static!(
+    RUST_SYMBOLS,
+    r"\b(?:Vec|Option|Result|Box|Arc|Mutex)<|::\w+|#\[(?:derive|test|cfg|allow)|println!\(|format!\(|vec!\["
+);
+regex_static!(RUST_HASHMAP, r"\bHashMap<");
+regex_static!(JAVA_NEW_HASHMAP, r"\bnew\s+HashMap\b");
+regex_static!(
+    RUST_RETURN,
+    r"->\s*(?:Result|Option|bool|usize|i32|i64|u32|u64|f64|String|Self|\(\))"
+);
+regex_static!(RUST_USE, r"\buse\s+[a-z_]\w*::");
+regex_static!(GO_PACKAGE, r"(?m)^\s*package\s+[a-z_]\w*\s*$");
+regex_static!(GO_FUNC, r"\bfunc\s+(?:\([^)]+\)\s*)?[A-Za-z_]\w*\s*\(");
+regex_static!(GO_DECL, r":=");
+regex_static!(
+    GO_WORDS,
+    r"\b(?:defer|go\s+func|chan\s+|select\s*\{|interface\{\}|fmt\.Print|errors\.New|context\.Context|if\s+err\s*!=\s*nil)\b"
+);
+regex_static!(GO_IMPORT_BLOCK, r"(?m)^\s*import\s+\(\s*$");
+regex_static!(GO_STRUCT, r"\btype\s+\w+\s+struct\s*\{");
+regex_static!(
+    JAVA_TYPE,
+    r"\b(?:public|private|protected)\s+(?:static\s+)?(?:final\s+)?(?:class|interface|enum|record)\s+\w+"
+);
+regex_static!(
+    JAVA_WORDS,
+    r"\b(?:System\.out\.print|@Override|@Test|public\s+static\s+void\s+main|implements\s+\w+|extends\s+\w+|throws\s+\w+|ArrayList<|Collections\.|Integer\.parseInt|IllegalStateException|NumberFormatException|NullPointerException|RuntimeException)\b"
+);
+regex_static!(
+    JAVA_GENERIC,
+    r"\bnew\s+(?:HashMap|ArrayList|LinkedList|HashSet|TreeMap|StringBuilder)\s*<|\b(?:Map|List|Set)<\s*(?:String|Integer|Long|Object)\b"
+);
+regex_static!(
+    JAVA_EXCEPTION,
+    r"\bcatch\s*\(\s*[A-Z]\w*Exception\s+\w+\s*\)|\bthrow\s+new\s+[A-Z]\w*Exception\b"
+);
+regex_static!(JAVA_PACKAGE, r"(?m)^\s*package\s+[a-z_][\w.]*;\s*$");
+regex_static!(JAVA_IMPORT, r"(?m)^\s*import\s+java\.");
+regex_static!(
+    JAVA_MEMBER,
+    r"\b(?:private|public|protected)\s+(?:static\s+)?(?:final\s+)?(?:void|int|long|boolean|String|List<|Map<)\s+\w+"
+);
+regex_static!(C_INCLUDE, r#"(?m)^\s*#\s*include\s*[<"]"#);
+regex_static!(
+    C_DIRECTIVE,
+    r"(?m)^\s*#\s*(?:define|ifdef|ifndef|endif|pragma)\b"
+);
+regex_static!(
+    C_WORDS,
+    r"\b(?:typedef\s+struct|sizeof\s*\(|printf\s*\(|fprintf\s*\(|snprintf\s*\(|malloc\s*\(|calloc\s*\(|free\s*\(|pthread_|uint(?:8|16|32|64)_t|int(?:32|64)_t|size_t|NULL)\b"
+);
+regex_static!(
+    C_FUNC,
+    r"\b(?:static\s+)?(?:const\s+)?(?:int|char|void|double|float|unsigned|struct\s+\w+)\s+\*?\w+\s*\("
+);
+regex_static!(C_ARROW, r"->\w+");
+regex_static!(C_SEMI_END, r"(?m);\s*$");
+regex_static!(
+    PY_DEF,
+    r"(?m)^\s*(?:async\s+)?def\s+[a-zA-Z_]\w*\s*\([^)]*\)\s*(?:->\s*[^:]+)?:\s*$"
+);
+regex_static!(PY_CLASS, r"(?m)^\s*class\s+\w+(?:\([^)]*\))?:\s*$");
+regex_static!(PY_FROM_IMPORT, r"(?m)^\s*from\s+[\w.]+\s+import\s+");
+regex_static!(PY_WITH, r"(?m)^\s*with\s+.+\s+as\s+\w+:\s*$");
+regex_static!(PY_TRY, r"(?m)^\s*try:\s*$");
+regex_static!(PY_EXCEPT, r"(?m)^\s*except\b");
+regex_static!(
+    PY_WORDS,
+    r"\b(?:elif\s+|self\.|__init__|__name__|isinstance\(|None\b|True\b|False\b|lambda\s+\w+:|asyncio\.|pytest\.|print\s*\()"
+);
+regex_static!(PY_FOR, r"\bfor\s+\w+\s+in\s+\S+");
+regex_static!(PY_SEMI_BRACE, r"[;{}]");
+regex_static!(
+    PY_IMPORT,
+    r"(?m)^\s*import\s+(?:os|sys|re|json|math|time|pathlib|typing|subprocess|unittest|dataclasses)\b"
+);
+regex_static!(PY_DECORATOR, r"(?m)^\s*@\w+(?:\([^)]*\))?\s*$");
+regex_static!(PY_DEF_WORD, r"\bdef\s+");
+regex_static!(SH_SHEBANG, r"^#!/(?:usr/bin/env\s+)?(?:ba|z|da)?sh\b");
+regex_static!(
+    SH_WORDS,
+    r"\b(?:set\s+-[euo]+|export\s+[A-Z_]\w*=|\becho\s+|\bfi\b|\besac\b|\bdone\b|\bthen\b)"
+);
+regex_static!(SH_EXPANSION, r"\$\([^)]+\)|\$\{[A-Za-z_]\w*[^}]*\}|\[\[\s+");
+regex_static!(
+    SH_CMD,
+    r"(?m)^\s*(?:\$\s+)?(?:git|curl|grep|awk|sed|chmod|chown|mkdir|rm\s+-rf|systemctl|journalctl|docker|kubectl|make|cargo|npm|pip|tar|rsync|scp|find|xargs|ln\s+-s)\s+"
+);
+regex_static!(
+    SH_PIPE,
+    r"\|\s*(?:grep|awk|sed|head|tail|sort|uniq|wc|jq|xargs)\b"
+);
+regex_static!(
+    JS_VAR,
+    r"\b(?:const|let|var)\s+[a-zA-Z_$]\w*\s*(?::\s*[^=]+)?="
+);
+regex_static!(JS_ARROW, r"=>\s*(?:\{|[^\s;])");
+regex_static!(
+    JS_IMPORT,
+    r#"(?m)^\s*import\s+(?:\{[^}]+\}|\*\s+as\s+\w+|\w+)\s+from\s+['"][^'"]+['"]"#
+);
+regex_static!(
+    JS_EXPORT,
+    r"(?m)^\s*export\s+(?:default\s+)?(?:async\s+)?(?:function|const|class|interface|type)\b"
+);
+regex_static!(
+    JS_WORDS,
+    r#"\b(?:console\.(?:log|error|warn)|document\.|window\.|Promise\.|async\s+function|function\s+\w+\s*\(|undefined\b|===|!==|module\.exports|require\(['"])"#
+);
+regex_static!(
+    JS_INTERFACE,
+    r"\b(?:interface|type)\s+\w+\s*(?:<[^>]+>)?\s*(?:=|\{)"
+);
+regex_static!(JS_STRUCT, r"\bstruct\s*\{");
+regex_static!(
+    JSON_FALLBACK,
+    r#"(?m)^\s*"[^"]+"\s*:\s*(?:"|\d|true|false|null|\[|\{)"#
+);
+
+fn trimmed_lines(s: &str) -> Vec<String> {
+    s.split('\n')
+        .map(|line| line.trim().to_string())
+        .filter(|line| !line.is_empty())
+        .collect()
+}
+
+fn ratio(count: usize, total: usize) -> f64 {
+    if total == 0 {
+        0.0
+    } else {
+        count as f64 / total as f64
+    }
+}
+
+fn count_matches(lines: &[String], re: &Regex) -> usize {
+    lines.iter().filter(|line| re.is_match(line)).count()
+}
+
+fn json_chart_spec(value: &Value) -> bool {
+    let Value::Object(map) = value else {
+        return false;
+    };
+    let truthy = |key: &str| {
+        map.get(key)
+            .is_some_and(|v| !matches!(v, Value::Null) && v != &Value::Bool(false))
+    };
+    truthy("chart")
+        || truthy("series")
+        || (map
+            .get("type")
+            .is_some_and(|v| !matches!(v, Value::Null) && v != &Value::Bool(false))
+            && (truthy("data") || truthy("values")))
+}
+
+fn plus_minus_candidate(line: &str) -> bool {
+    let Some(rest) = line.strip_prefix(['+', '-']) else {
+        return false;
+    };
+    if rest.len() >= 3 {
+        let trimmed = rest.trim_start();
+        if trimmed.starts_with("[ ") || trimmed.starts_with("[x]") || trimmed.starts_with("[X]") {
+            return false;
+        }
+    } else if rest.trim_start().starts_with("[ ")
+        || rest.trim_start().starts_with("[x]")
+        || rest.trim_start().starts_with("[X]")
+    {
+        return false;
+    }
+    if rest.len() >= 3 {
+        let mut chars = rest.chars();
+        let first = chars.next().unwrap_or_default();
+        let second = chars.next().unwrap_or_default();
+        let third = chars.next().unwrap_or_default();
+        if matches!(first, '+' | '-') && matches!(second, '+' | '-') && third.is_whitespace() {
+            return false;
+        }
+    }
+    true
+}
+
+pub fn classify_block_by_code(raw: &str) -> PolicyPrediction {
+    let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let s = normalized.trim();
+    if s.is_empty() {
+        return PolicyPrediction {
+            label: "prose",
+            confidence: 0.9,
+            margin: 0.8,
+            reason: "empty".to_string(),
+        };
+    }
+    let non_empty = trimmed_lines(s);
+    let n = non_empty.len();
+
+    if (s.starts_with('{') && s.ends_with('}')) || (s.starts_with('[') && s.ends_with(']')) {
+        match serde_json::from_str::<Value>(s) {
+            Ok(parsed) => {
+                if json_chart_spec(&parsed) {
+                    return PolicyPrediction {
+                        label: "chart-data",
+                        confidence: 0.97,
+                        margin: 0.9,
+                        reason: "json_chart_spec".to_string(),
+                    };
+                }
+                return PolicyPrediction {
+                    label: "json",
+                    confidence: 0.99,
+                    margin: 0.95,
+                    reason: "valid_json".to_string(),
+                };
+            }
+            Err(_) => {
+                let json_key_lines = count_matches(&non_empty, &JSON_KEY_LINE);
+                if json_key_lines >= 2 && ratio(json_key_lines, n) >= 0.4 {
+                    return PolicyPrediction {
+                        label: "json",
+                        confidence: 0.92,
+                        margin: 0.8,
+                        reason: "truncated_json".to_string(),
+                    };
+                }
+            }
+        }
+    }
+
+    let has_table_sep = non_empty.iter().any(|line| TABLE_SEP.is_match(line));
+    let pipe_rows = non_empty
+        .iter()
+        .filter(|line| line.matches('|').count() >= 2)
+        .count();
+    if has_table_sep || (n >= 3 && ratio(pipe_rows, n) >= 0.75) {
+        return PolicyPrediction {
+            label: "table",
+            confidence: 0.98,
+            margin: 0.92,
+            reason: if has_table_sep {
+                "md_table_sep"
+            } else {
+                "pipe_rows"
+            }
+            .to_string(),
+        };
+    }
+
+    let diff_header = non_empty.iter().any(|line| DIFF_HEADER.is_match(line));
+    let has_conflict_start = non_empty.iter().any(|line| CONFLICT_START.is_match(line));
+    let has_conflict_end = non_empty.iter().any(|line| CONFLICT_END.is_match(line));
+    let plus_minus_lines = non_empty
+        .iter()
+        .filter(|line| plus_minus_candidate(line))
+        .count();
+    if diff_header
+        || (has_conflict_start && has_conflict_end)
+        || (n >= 4
+            && ratio(plus_minus_lines, n) >= 0.45
+            && non_empty.iter().any(|line| line.starts_with('+'))
+            && non_empty.iter().any(|line| line.starts_with('-')))
+    {
+        let reason = if diff_header {
+            "diff_header"
+        } else if has_conflict_start {
+            "conflict_markers"
+        } else {
+            "plus_minus_hunk"
+        };
+        return PolicyPrediction {
+            label: "diff",
+            confidence: 0.98,
+            margin: 0.92,
+            reason: reason.to_string(),
+        };
+    }
+
+    let quote_lines = count_matches(&non_empty, &QUOTE_LINE);
+    if quote_lines >= 1 && ratio(quote_lines, n) >= 0.6 {
+        return PolicyPrediction {
+            label: "callout",
+            confidence: 0.97,
+            margin: 0.9,
+            reason: "blockquote_ratio".to_string(),
+        };
+    }
+
+    let check_lines = count_matches(&non_empty, &CHECK_LINE);
+    let has_spinner_line = non_empty.iter().any(|line| SPINNER_LINE.is_match(line));
+    if !has_spinner_line && check_lines >= 2 && ratio(check_lines, n) >= 0.5 {
+        return PolicyPrediction {
+            label: "checklist",
+            confidence: 0.98,
+            margin: 0.92,
+            reason: "checklist_ratio".to_string(),
+        };
+    }
+
+    let box_lines = count_matches(&non_empty, &BOX_LINE);
+    let arrow_lines = count_matches(&non_empty, &ARROW_LINE);
+    if box_lines >= 2
+        || (box_lines >= 1 && arrow_lines >= 1)
+        || (n >= 3
+            && ratio(arrow_lines, n) >= 0.5
+            && non_empty.iter().any(|line| BRACKET_OR_PIPE.is_match(line)))
+    {
+        return PolicyPrediction {
+            label: "diagram",
+            confidence: 0.96,
+            margin: 0.88,
+            reason: if box_lines >= 2 {
+                "ascii_boxes"
+            } else {
+                "flow_arrows"
+            }
+            .to_string(),
+        };
+    }
+
+    let elapsed_lines = count_matches(&non_empty, &ELAPSED_LINE);
+    let progress_glyphs = count_matches(&non_empty, &PROGRESS_GLYPH_LINE);
+    let heartbeat_lines = count_matches(&non_empty, &HEARTBEAT_LINE);
+    if (elapsed_lines >= 2 && ratio(elapsed_lines, n) >= 0.45)
+        || (progress_glyphs >= 2 && ratio(progress_glyphs, n) >= 0.5)
+        || (heartbeat_lines >= 3 && ratio(heartbeat_lines, n) >= 0.6)
+    {
+        let reason = if elapsed_lines >= 2 {
+            "elapsed_stream"
+        } else if heartbeat_lines >= 3 {
+            "heartbeat_stream"
+        } else {
+            "progress_glyphs"
+        };
+        return PolicyPrediction {
+            label: "trace-noise",
+            confidence: 0.97,
+            margin: 0.9,
+            reason: reason.to_string(),
+        };
+    }
+
+    let has_chart_hint = CHART_HINT.is_match(s);
+    let csv_num_lines = count_matches(&non_empty, &CSV_NUM_LINE);
+    let kv_num_lines = count_matches(&non_empty, &KV_NUM_LINE);
+    if has_chart_hint
+        || (n >= 3 && ratio(csv_num_lines, n) >= 0.65)
+        || (n >= 3
+            && ratio(kv_num_lines, n) >= 0.8
+            && !non_empty.iter().any(|line| KV_STRUCT_KEY.is_match(line)))
+    {
+        let reason = if has_chart_hint {
+            "chart_hint"
+        } else if csv_num_lines >= 3 {
+            "csv_numeric"
+        } else {
+            "numeric_series"
+        };
+        return PolicyPrediction {
+            label: "chart-data",
+            confidence: 0.93,
+            margin: 0.82,
+            reason: reason.to_string(),
+        };
+    }
+
+    let ts_lines = count_matches(&non_empty, &TS_LINE);
+    let sev_lines = count_matches(&non_empty, &SEV_LINE);
+    let stack_lines = count_matches(&non_empty, &STACK_LINE);
+    if (ts_lines >= 2 && ratio(ts_lines, n) >= 0.4)
+        || stack_lines >= 2
+        || (n >= 2
+            && ratio(sev_lines, n) >= 0.5
+            && non_empty.iter().all(|line| line.chars().count() < 220)
+            && !non_empty.iter().any(|line| ENV_LINE.is_match(line)))
+    {
+        let reason = if ts_lines >= 2 {
+            "timestamp_log"
+        } else if stack_lines >= 2 {
+            "stack_trace"
+        } else {
+            "severity_log"
+        };
+        return PolicyPrediction {
+            label: "log",
+            confidence: 0.95,
+            margin: 0.85,
+            reason: reason.to_string(),
+        };
+    }
+
+    let kv_body_lines: Vec<&String> = non_empty
+        .iter()
+        .filter(|line| !INI_SECTION.is_match(line) && !COMMENT_HASH.is_match(line))
+        .collect();
+    let kv_lines = kv_body_lines
+        .iter()
+        .filter(|line| KV_LINE.is_match(line) && !URL_PREFIX.is_match(line))
+        .count();
+    let avg_len = non_empty
+        .iter()
+        .map(|line| line.chars().count())
+        .sum::<usize>() as f64
+        / n.max(1) as f64;
+    let code_kw_hits = CODE_KW_RE.find_iter(s).count();
+    if !kv_body_lines.is_empty()
+        && (n >= 2 || kv_body_lines.len() >= 2)
+        && ratio(kv_lines, kv_body_lines.len()) >= 0.7
+        && avg_len < 110.0
+        && code_kw_hits < 2
+        && !CODE_PUNCT_END.is_match(s)
+    {
+        return PolicyPrediction {
+            label: "kv",
+            confidence: 0.94,
+            margin: 0.84,
+            reason: "kv_pairs".to_string(),
+        };
+    }
+
+    let brace_semi_lines = count_matches(&non_empty, &BRACE_SEMI_LINE);
+    let shell_lines = count_matches(&non_empty, &SHELL_LINE);
+    if (n >= 2 && ratio(brace_semi_lines + shell_lines, n) >= 0.45)
+        || code_kw_hits >= 3
+        || (shell_lines >= 2 && ratio(shell_lines, n) >= 0.45)
+    {
+        return PolicyPrediction {
+            label: "code",
+            confidence: 0.94,
+            margin: 0.82,
+            reason: if shell_lines >= 2 {
+                "shell_commands"
+            } else {
+                "code_syntax"
+            }
+            .to_string(),
+        };
+    }
+
+    PolicyPrediction {
+        label: "prose",
+        confidence: 0.92,
+        margin: 0.8,
+        reason: "prose_default".to_string(),
+    }
+}
+
+pub fn classify_lang_by_code(raw: &str) -> PolicyPrediction {
+    let s = raw.trim();
+    if s.is_empty() {
+        return PolicyPrediction {
+            label: "sh",
+            confidence: 0.5,
+            margin: 0.0,
+            reason: "empty".to_string(),
+        };
+    }
+    if (s.starts_with('{') && s.ends_with('}')) || (s.starts_with('[') && s.ends_with(']')) {
+        match serde_json::from_str::<Value>(s) {
+            Ok(Value::Object(_)) | Ok(Value::Array(_)) => {
+                return PolicyPrediction {
+                    label: "json",
+                    confidence: 0.99,
+                    margin: 0.95,
+                    reason: "valid_json".to_string(),
+                };
+            }
+            _ => {
+                if LANG_JSON_PREFIX.is_match(s) && !LANG_JS_KW.is_match(s) {
+                    return PolicyPrediction {
+                        label: "json",
+                        confidence: 0.93,
+                        margin: 0.82,
+                        reason: "json_prefix".to_string(),
+                    };
+                }
+            }
+        }
+    }
+    let mut scores = [0i32; 11];
+    // order: rust, js, py, c, go, sh, sql, tla, json, html, java
+    let mut add = |idx: usize, pts: i32| scores[idx] += pts;
+
+    if TLA_MODULE.is_match(s) {
+        add(7, 12);
+    }
+    if TLA_BAR.is_match(s) {
+        add(7, 5);
+    }
+    if TLA_WORDS.is_match(s) {
+        add(7, 7);
+    }
+    if TLA_OPS.is_match(s) {
+        add(7, 6);
+    }
+    if TLA_DEF.is_match(s) {
+        add(7, 5);
+    }
+    if TLA_SPEC.is_match(s) {
+        add(7, 6);
+    }
+
+    if HTML_DOCTYPE.is_match(s) {
+        add(9, 12);
+    }
+    if HTML_TAG.is_match(s) {
+        add(9, 8);
+    }
+    if HTML_CLOSE.is_match(s) {
+        add(9, 7);
+    }
+    if HTML_ATTR.is_match(s) {
+        add(9, 4);
+    }
+
+    if SQL_SELECT.is_match(s) {
+        add(6, 10);
+    }
+    if SQL_DDL.is_match(s) {
+        add(6, 10);
+    }
+    if SQL_CLAUSE.is_match(s) {
+        add(6, 5);
+    }
+    if SQL_INTEGER.is_match(s) && SQL_CTX.is_match(s) {
+        add(6, 5);
+    }
+    if SQL_COMMENT.is_match(s) && SQL_CTX.is_match(s) {
+        add(6, 3);
+    }
+
+    if RUST_FN.is_match(s) {
+        add(0, 9);
+    }
+    if RUST_LET_MUT.is_match(s) {
+        add(0, 8);
+    }
+    if RUST_KEYWORDS.is_match(s) {
+        add(0, 7);
+    }
+    if RUST_SYMBOLS.is_match(s) {
+        add(0, 7);
+    }
+    if RUST_HASHMAP.is_match(s) && !JAVA_NEW_HASHMAP.is_match(s) {
+        add(0, 6);
+    }
+    if RUST_RETURN.is_match(s) {
+        add(0, 6);
+    }
+    if RUST_USE.is_match(s) {
+        add(0, 7);
+    }
+
+    if GO_PACKAGE.is_match(s) {
+        add(4, 11);
+    }
+    if GO_FUNC.is_match(s) {
+        add(4, 9);
+    }
+    if GO_DECL.is_match(s) && !s.chars().take(40).collect::<String>().contains("==") {
+        add(4, 6);
+    }
+    if GO_WORDS.is_match(s) {
+        add(4, 8);
+    }
+    if GO_IMPORT_BLOCK.is_match(s) {
+        add(4, 6);
+    }
+    if GO_STRUCT.is_match(s) {
+        add(4, 8);
+    }
+
+    if JAVA_TYPE.is_match(s) {
+        add(10, 11);
+    }
+    if JAVA_WORDS.is_match(s) {
+        add(10, 9);
+    }
+    if JAVA_GENERIC.is_match(s) {
+        add(10, 10);
+    }
+    if JAVA_EXCEPTION.is_match(s) {
+        add(10, 9);
+    }
+    if JAVA_PACKAGE.is_match(s) {
+        add(10, 10);
+    }
+    if JAVA_IMPORT.is_match(s) {
+        add(10, 10);
+    }
+    if JAVA_MEMBER.is_match(s) {
+        add(10, 7);
+    }
+
+    if C_INCLUDE.is_match(s) {
+        add(3, 12);
+    }
+    if C_DIRECTIVE.is_match(s) {
+        add(3, 7);
+    }
+    if C_WORDS.is_match(s) {
+        add(3, 8);
+    }
+    if C_FUNC.is_match(s) {
+        add(3, 7);
+    }
+    if C_ARROW.is_match(s) && C_SEMI_END.is_match(s) {
+        add(3, 4);
+    }
+
+    if PY_DEF.is_match(s) {
+        add(2, 10);
+    }
+    if PY_CLASS.is_match(s) {
+        add(2, 8);
+    }
+    if PY_FROM_IMPORT.is_match(s) {
+        add(2, 9);
+    }
+    if PY_WITH.is_match(s) {
+        add(2, 10);
+    }
+    if PY_TRY.is_match(s) && PY_EXCEPT.is_match(s) {
+        add(2, 10);
+    }
+    if PY_WORDS.is_match(s) {
+        add(2, 7);
+    }
+    if PY_FOR.is_match(s) && !PY_SEMI_BRACE.is_match(s) {
+        add(2, 6);
+    }
+    if PY_IMPORT.is_match(s) {
+        add(2, 8);
+    }
+    if PY_DECORATOR.is_match(s) && PY_DEF_WORD.is_match(s) {
+        add(2, 5);
+    }
+
+    if SH_SHEBANG.is_match(s) {
+        add(5, 12);
+    }
+    if SH_WORDS.is_match(s) {
+        add(5, 7);
+    }
+    if SH_EXPANSION.is_match(s) {
+        add(5, 6);
+    }
+    if SH_CMD.is_match(s) {
+        add(5, 8);
+    }
+    if SH_PIPE.is_match(s) {
+        add(5, 5);
+    }
+
+    if JS_VAR.is_match(s) && !RUST_LET_MUT.is_match(s) {
+        add(1, 7);
+    }
+    if JS_ARROW.is_match(s) {
+        add(1, 7);
+    }
+    if JS_IMPORT.is_match(s) {
+        add(1, 10);
+    }
+    if JS_EXPORT.is_match(s) {
+        add(1, 9);
+    }
+    if JS_WORDS.is_match(s) {
+        add(1, 7);
+    }
+    if JS_INTERFACE.is_match(s) && !JS_STRUCT.is_match(s) {
+        add(1, 5);
+    }
+
+    if JSON_FALLBACK.is_match(s) {
+        add(8, 5);
+    }
+
+    let labels = [
+        "rust", "js", "py", "c", "go", "sh", "sql", "tla", "json", "html", "java",
+    ];
+    let mut best = 5usize;
+    let mut best_score = -1i32;
+    let mut second_score = -1i32;
+    for (idx, score) in scores.iter().enumerate() {
+        if *score > best_score {
+            second_score = best_score;
+            best_score = *score;
+            best = idx;
+        } else if *score > second_score {
+            second_score = *score;
+        }
+    }
+    let margin_raw = if best_score > 0 {
+        (best_score - second_score.max(0)) as f64 / best_score as f64
+    } else {
+        0.0
+    };
+    let confidence = round4((0.55 + 0.44 * margin_raw).clamp(0.5, 0.99));
+    PolicyPrediction {
+        label: labels[best],
+        confidence,
+        margin: round4(margin_raw),
+        reason: format!("code_score={best_score}_vs_{}", second_score.max(0)),
+    }
+}

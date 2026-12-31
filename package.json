@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.mjs",
     "train": "npm run build && node train/train.mjs",
-    "check": "npm run build && node train/train.mjs --check",
+    "check": "npm run build && node train/train.mjs --check && node train/bench-policies.mjs --check",
     "pack-features": "node train/pack-features.mjs",
     "golden": "npm run build && node train/make-golden.mjs"
   },

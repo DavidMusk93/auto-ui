@@ -113,6 +113,8 @@ pub struct Prediction {
     pub label: String,
     pub confidence: f32,
     pub probabilities: Vec<f32>,
+    #[serde(default)]
+    pub reason: String,
 }
 
 impl Prediction {
@@ -194,6 +196,7 @@ impl Classifier {
                 label: self.artifact.labels.first().cloned().unwrap_or_default(),
                 confidence: 0.0,
                 probabilities: vec![],
+                reason: "feature_count_mismatch".to_string(),
             };
         }
         let class_count = self.artifact.labels.len();
@@ -246,6 +249,7 @@ impl Classifier {
             label: self.artifact.labels[best].clone(),
             confidence: probs.get(best).copied().unwrap_or(0.0),
             probabilities: probs,
+            reason: format!("model:{}", self.artifact.labels[best]),
         }
     }
 }

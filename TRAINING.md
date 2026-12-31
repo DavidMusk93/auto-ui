@@ -14,7 +14,9 @@ your labeled blocks / code
           └── real feature rows my-features.jsonl[.gz]
           │
           ▼
-  train/train.mjs               closed-form ridge + explicit heuristic rules, calibration, quality gates
+  auto-ui-policies.ts           active pure-code HL policies (block + language)
+  train/train.mjs               legacy heuristic-ridge baseline trainer (for comparison only)
+  train/bench-policies.mjs      pure-code policy holdout/latency/size benchmark
   train/metrics-gbdt-baseline.json  previous GBDT metrics kept for comparison
           │
           ├── auto-ui-model.ts / models/auto-ui-model.json
