@@ -121,15 +121,15 @@
    ],
    "block": {
     "label": "prose",
-    "confidence": 0.999,
-    "margin": 0.998,
-    "entropy": 0.0034
+    "confidence": 0.9993,
+    "margin": 0.9991,
+    "entropy": 0.0031
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9519,
-    "margin": 0.9395,
-    "entropy": 0.1239
+    "confidence": 0.8541,
+    "margin": 0.7404,
+    "entropy": 0.223
    }
   },
   {
@@ -252,15 +252,15 @@
    ],
    "block": {
     "label": "prose",
-    "confidence": 0.9994,
-    "margin": 0.9989,
-    "entropy": 0.0025
+    "confidence": 0.9983,
+    "margin": 0.9981,
+    "entropy": 0.0066
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9109,
-    "margin": 0.8848,
-    "entropy": 0.2011
+    "confidence": 0.8871,
+    "margin": 0.8091,
+    "entropy": 0.1942
    }
   },
   {
@@ -383,15 +383,15 @@
    ],
    "block": {
     "label": "table",
-    "confidence": 0.9999,
-    "margin": 0.9998,
-    "entropy": 0.0006
+    "confidence": 0.9952,
+    "margin": 0.9945,
+    "entropy": 0.0166
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.972,
-    "margin": 0.965,
-    "entropy": 0.0777
+    "confidence": 0.9992,
+    "margin": 0.9987,
+    "entropy": 0.0028
    }
   },
   {
@@ -514,15 +514,15 @@
    ],
    "block": {
     "label": "table",
-    "confidence": 0.9999,
-    "margin": 0.9999,
-    "entropy": 0.0004
+    "confidence": 0.9966,
+    "margin": 0.9958,
+    "entropy": 0.0122
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9704,
-    "margin": 0.9601,
-    "entropy": 0.0801
+    "confidence": 0.9945,
+    "margin": 0.9902,
+    "entropy": 0.0156
    }
   },
   {
@@ -645,15 +645,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9993,
-    "margin": 0.9989,
-    "entropy": 0.0029
+    "confidence": 0.9955,
+    "margin": 0.9942,
+    "entropy": 0.0155
    },
    "lang": {
     "label": "rust",
-    "confidence": 0.9746,
-    "margin": 0.9509,
-    "entropy": 0.0533
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0.0001
    }
   },
   {
@@ -776,15 +776,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9976,
-    "margin": 0.9957,
-    "entropy": 0.0077
+    "confidence": 0.9916,
+    "margin": 0.9892,
+    "entropy": 0.027
    },
    "lang": {
     "label": "py",
-    "confidence": 0.9975,
-    "margin": 0.9957,
-    "entropy": 0.0086
+    "confidence": 0.9999,
+    "margin": 0.9997,
+    "entropy": 0.0006
    }
   },
   {
@@ -907,15 +907,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9388,
-    "margin": 0.8867,
-    "entropy": 0.105
+    "confidence": 0.9803,
+    "margin": 0.9753,
+    "entropy": 0.0558
    },
    "lang": {
     "label": "js",
-    "confidence": 0.8869,
-    "margin": 0.7753,
-    "entropy": 0.1517
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -1038,15 +1038,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9918,
-    "margin": 0.9851,
-    "entropy": 0.022
+    "confidence": 0.9986,
+    "margin": 0.9984,
+    "entropy": 0.0054
    },
    "lang": {
     "label": "c",
-    "confidence": 0.9952,
-    "margin": 0.994,
-    "entropy": 0.0172
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -1169,15 +1169,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9953,
-    "margin": 0.9912,
-    "entropy": 0.0135
+    "confidence": 0.9995,
+    "margin": 0.9995,
+    "entropy": 0.002
    },
    "lang": {
     "label": "go",
-    "confidence": 0.9991,
-    "margin": 0.999,
-    "entropy": 0.0037
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -1300,15 +1300,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.8265,
-    "margin": 0.6724,
-    "entropy": 0.2211
+    "confidence": 0.997,
+    "margin": 0.9966,
+    "entropy": 0.0112
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9991,
-    "margin": 0.9989,
-    "entropy": 0.0038
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -1431,15 +1431,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.8735,
-    "margin": 0.7496,
-    "entropy": 0.1602
+    "confidence": 0.9964,
+    "margin": 0.9959,
+    "entropy": 0.0129
    },
    "lang": {
     "label": "sql",
-    "confidence": 0.9993,
-    "margin": 0.9992,
-    "entropy": 0.0029
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -1562,15 +1562,15 @@
    ],
    "block": {
     "label": "prose",
-    "confidence": 0.4663,
-    "margin": 0.035,
-    "entropy": 0.4706
+    "confidence": 0.4654,
+    "margin": 0.0746,
+    "entropy": 0.5105
    },
    "lang": {
     "label": "tla",
-    "confidence": 0.9986,
-    "margin": 0.998,
-    "entropy": 0.0054
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -1693,15 +1693,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9361,
-    "margin": 0.8753,
-    "entropy": 0.1028
+    "confidence": 0.9893,
+    "margin": 0.9838,
+    "entropy": 0.0312
    },
    "lang": {
     "label": "html",
-    "confidence": 0.9986,
-    "margin": 0.9981,
-    "entropy": 0.0057
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -1824,15 +1824,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.7012,
-    "margin": 0.4043,
-    "entropy": 0.2516
+    "confidence": 0.4906,
+    "margin": 0.0509,
+    "entropy": 0.4224
    },
    "lang": {
     "label": "java",
-    "confidence": 0.9989,
-    "margin": 0.9986,
-    "entropy": 0.0045
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -1955,15 +1955,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9966,
-    "margin": 0.9935,
-    "entropy": 0.0098
+    "confidence": 0.6965,
+    "margin": 0.5261,
+    "entropy": 0.4431
    },
    "lang": {
     "label": "java",
-    "confidence": 0.9992,
-    "margin": 0.999,
-    "entropy": 0.0035
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -2086,15 +2086,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9949,
-    "margin": 0.9915,
-    "entropy": 0.0155
+    "confidence": 0.6986,
+    "margin": 0.5874,
+    "entropy": 0.476
    },
    "lang": {
     "label": "java",
-    "confidence": 0.9968,
-    "margin": 0.9947,
-    "entropy": 0.0108
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -2217,15 +2217,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9951,
-    "margin": 0.9911,
-    "entropy": 0.0141
+    "confidence": 0.9899,
+    "margin": 0.9856,
+    "entropy": 0.0307
    },
    "lang": {
-    "label": "sh",
-    "confidence": 0.7649,
-    "margin": 0.5384,
-    "entropy": 0.2489
+    "label": "js",
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -2348,15 +2348,15 @@
    ],
    "block": {
     "label": "code",
-    "confidence": 0.9973,
-    "margin": 0.9949,
-    "entropy": 0.0084
+    "confidence": 0.9971,
+    "margin": 0.9961,
+    "entropy": 0.0104
    },
    "lang": {
     "label": "py",
-    "confidence": 0.9977,
-    "margin": 0.9961,
-    "entropy": 0.0081
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -2479,15 +2479,15 @@
    ],
    "block": {
     "label": "diff",
-    "confidence": 0.9992,
-    "margin": 0.9985,
-    "entropy": 0.0027
+    "confidence": 0.9983,
+    "margin": 0.998,
+    "entropy": 0.0068
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9953,
-    "margin": 0.9943,
-    "entropy": 0.0169
+    "confidence": 0.9999,
+    "margin": 0.9999,
+    "entropy": 0.0003
    }
   },
   {
@@ -2610,15 +2610,15 @@
    ],
    "block": {
     "label": "log",
-    "confidence": 0.9815,
-    "margin": 0.9639,
-    "entropy": 0.039
+    "confidence": 0.9955,
+    "margin": 0.9935,
+    "entropy": 0.0151
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9536,
-    "margin": 0.9427,
-    "entropy": 0.12
+    "confidence": 0.5645,
+    "margin": 0.2007,
+    "entropy": 0.4024
    }
   },
   {
@@ -2741,15 +2741,15 @@
    ],
    "block": {
     "label": "diagram",
-    "confidence": 0.9997,
-    "margin": 0.9995,
-    "entropy": 0.0011
+    "confidence": 0.9676,
+    "margin": 0.9556,
+    "entropy": 0.0843
    },
    "lang": {
-    "label": "sh",
-    "confidence": 0.7526,
-    "margin": 0.7067,
-    "entropy": 0.4614
+    "label": "tla",
+    "confidence": 0.6455,
+    "margin": 0.3345,
+    "entropy": 0.3492
    }
   },
   {
@@ -2871,16 +2871,16 @@
     0
    ],
    "block": {
-    "label": "kv",
-    "confidence": 0.9628,
-    "margin": 0.9319,
-    "entropy": 0.0717
+    "label": "prose",
+    "confidence": 0.6482,
+    "margin": 0.5215,
+    "entropy": 0.5513
    },
    "lang": {
-    "label": "sh",
-    "confidence": 0.8733,
-    "margin": 0.8474,
-    "entropy": 0.2682
+    "label": "js",
+    "confidence": 0.4619,
+    "margin": 0.1284,
+    "entropy": 0.5677
    }
   },
   {
@@ -3003,15 +3003,15 @@
    ],
    "block": {
     "label": "checklist",
-    "confidence": 0.9752,
-    "margin": 0.9647,
-    "entropy": 0.0601
+    "confidence": 0.9919,
+    "margin": 0.9872,
+    "entropy": 0.0244
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.5702,
-    "margin": 0.3432,
-    "entropy": 0.5921
+    "confidence": 0.8615,
+    "margin": 0.7267,
+    "entropy": 0.1777
    }
   },
   {
@@ -3134,15 +3134,15 @@
    ],
    "block": {
     "label": "checklist",
-    "confidence": 0.7977,
-    "margin": 0.7117,
-    "entropy": 0.3122
+    "confidence": 0.9957,
+    "margin": 0.9949,
+    "entropy": 0.0153
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9308,
-    "margin": 0.9145,
-    "entropy": 0.1657
+    "confidence": 0.9154,
+    "margin": 0.8765,
+    "entropy": 0.176
    }
   },
   {
@@ -3265,15 +3265,15 @@
    ],
    "block": {
     "label": "callout",
-    "confidence": 0.9997,
-    "margin": 0.9995,
-    "entropy": 0.001
+    "confidence": 0.9965,
+    "margin": 0.9959,
+    "entropy": 0.0127
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9858,
-    "margin": 0.9818,
-    "entropy": 0.0441
+    "confidence": 0.9617,
+    "margin": 0.9349,
+    "entropy": 0.0843
    }
   },
   {
@@ -3396,15 +3396,15 @@
    ],
    "block": {
     "label": "chart-data",
-    "confidence": 0.9993,
-    "margin": 0.999,
-    "entropy": 0.0027
+    "confidence": 0.9973,
+    "margin": 0.9969,
+    "entropy": 0.01
    },
    "lang": {
     "label": "json",
-    "confidence": 0.9984,
-    "margin": 0.998,
-    "entropy": 0.0061
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -3527,15 +3527,15 @@
    ],
    "block": {
     "label": "chart-data",
-    "confidence": 0.9994,
-    "margin": 0.9989,
-    "entropy": 0.0023
+    "confidence": 0.9953,
+    "margin": 0.9944,
+    "entropy": 0.0163
    },
    "lang": {
-    "label": "sh",
-    "confidence": 0.4851,
-    "margin": 0.2719,
-    "entropy": 0.6662
+    "label": "c",
+    "confidence": 0.9411,
+    "margin": 0.8997,
+    "entropy": 0.116
    }
   },
   {
@@ -3658,15 +3658,15 @@
    ],
    "block": {
     "label": "json",
-    "confidence": 0.9993,
-    "margin": 0.9987,
-    "entropy": 0.0024
+    "confidence": 0.9976,
+    "margin": 0.9972,
+    "entropy": 0.0091
    },
    "lang": {
     "label": "json",
-    "confidence": 0.9976,
-    "margin": 0.9967,
-    "entropy": 0.0089
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -3789,15 +3789,15 @@
    ],
    "block": {
     "label": "json",
-    "confidence": 0.934,
-    "margin": 0.8684,
-    "entropy": 0.0993
+    "confidence": 0.989,
+    "margin": 0.9855,
+    "entropy": 0.0333
    },
    "lang": {
     "label": "json",
-    "confidence": 0.9987,
-    "margin": 0.9984,
-    "entropy": 0.0052
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -3920,15 +3920,15 @@
    ],
    "block": {
     "label": "trace-noise",
-    "confidence": 0.9975,
-    "margin": 0.995,
-    "entropy": 0.0074
+    "confidence": 0.9794,
+    "margin": 0.9629,
+    "entropy": 0.048
    },
    "lang": {
     "label": "json",
-    "confidence": 0.998,
-    "margin": 0.9973,
-    "entropy": 0.0074
+    "confidence": 1,
+    "margin": 1,
+    "entropy": 0
    }
   },
   {
@@ -4050,16 +4050,16 @@
     0
    ],
    "block": {
-    "label": "code",
-    "confidence": 0.5798,
-    "margin": 0.2442,
-    "entropy": 0.4355
+    "label": "prose",
+    "confidence": 0.765,
+    "margin": 0.6467,
+    "entropy": 0.3865
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9765,
-    "margin": 0.9735,
-    "entropy": 0.069
+    "confidence": 0.963,
+    "margin": 0.952,
+    "entropy": 0.0913
    }
   },
   {
@@ -4182,15 +4182,15 @@
    ],
    "block": {
     "label": "prose",
-    "confidence": 0.8533,
-    "margin": 0.786,
-    "entropy": 0.2739
+    "confidence": 0.9989,
+    "margin": 0.9986,
+    "entropy": 0.0044
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9718,
-    "margin": 0.9643,
-    "entropy": 0.0779
+    "confidence": 0.9809,
+    "margin": 0.9632,
+    "entropy": 0.0422
    }
   },
   {
@@ -4313,15 +4313,15 @@
    ],
    "block": {
     "label": "prose",
-    "confidence": 0.9995,
-    "margin": 0.9991,
-    "entropy": 0.0022
+    "confidence": 0.9999,
+    "margin": 0.9999,
+    "entropy": 0.0003
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.9058,
-    "margin": 0.8762,
-    "entropy": 0.2136
+    "confidence": 0.8045,
+    "margin": 0.6468,
+    "entropy": 0.2682
    }
   },
   {
@@ -4443,16 +4443,16 @@
     128
    ],
    "block": {
-    "label": "code",
-    "confidence": 0.537,
-    "margin": 0.1592,
-    "entropy": 0.4403
+    "label": "prose",
+    "confidence": 0.5135,
+    "margin": 0.3941,
+    "entropy": 0.6958
    },
    "lang": {
     "label": "sh",
-    "confidence": 0.3225,
-    "margin": 0.0205,
-    "entropy": 0.7891
+    "confidence": 0.8534,
+    "margin": 0.8044,
+    "entropy": 0.2776
    }
   }
  ],

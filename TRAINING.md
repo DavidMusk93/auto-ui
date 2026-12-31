@@ -14,7 +14,8 @@ your labeled blocks / code
           └── real feature rows my-features.jsonl[.gz]
           │
           ▼
-  train/train.mjs               deterministic GBDT, calibration, quality gates
+  train/train.mjs               closed-form ridge + explicit heuristic rules, calibration, quality gates
+  train/metrics-gbdt-baseline.json  previous GBDT metrics kept for comparison
           │
           ├── auto-ui-model.ts / models/auto-ui-model.json
           ├── auto-ui-lang-model.ts / models/auto-ui-lang-model.json

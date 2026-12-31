@@ -1,7 +1,8 @@
-// Auto-UI runtime: text sanitization + quantized decision-tree inference.
+// Auto-UI runtime: text sanitization + heuristic-ridge decision inference.
 //
 // Two committed model artifacts are produced by train/train.mjs from the
-// shared 113-feature extractor in auto-ui-features.ts:
+// shared 113-feature extractor in auto-ui-features.ts (closed-form ridge
+// weights + explicit heuristic rules; legacy tree ensembles remain supported):
 //   - auto-ui-model.ts      12-class block/UI router
 //   - auto-ui-lang-model.ts 11-class code-language detector
 // Inference is integer-only until the final softmax (plus a calibrated
@@ -59,21 +60,56 @@ function walkTree(tree: TreeNode, x: number[]): number {
   return node[0] as number;
 }
 
+type HeuristicRule = {
+  when?: Array<{ f: number; op: string; v: number }>;
+  add?: number[];
+};
+
+function ruleMatches(cond: { f: number; op: string; v: number }, features: number[]): boolean {
+  const value = features[cond.f] ?? 0;
+  switch (cond.op) {
+    case '>=': return value >= cond.v;
+    case '>': return value > cond.v;
+    case '<=': return value <= cond.v;
+    case '<': return value < cond.v;
+    case '==': return value === cond.v;
+    case '!=': return value !== cond.v;
+    default: return false;
+  }
+}
+
 function predict(model: any, labels: readonly string[], text: string, maskWordHash = false): { label: string; confidence: number; margin: number; entropy: number; scores: Record<string, number>; features: number[] } {
   const features = extractAutoUiFeatures(text);
   if (maskWordHash) {
     for (let i = AUTO_UI_WORD_HASH_START; i < features.length; i++) features[i] = 0;
   }
-  const trees: TreeNode[][] = model.trees;
-  const scale = Number(model.leafScale) || 32;
-  const temperature = Number(model.temperature) || 1;
-  const rawScores = new Array<number>(labels.length);
-  for (let k = 0; k < labels.length; k++) {
+  const K = labels.length;
+  const rawScores = new Array<number>(K).fill(0);
+  const trees: TreeNode[][] = model.trees || [];
+  for (let k = 0; k < trees.length && k < K; k++) {
     let sum = 0;
     const classTrees = trees[k] || [];
     for (let t = 0; t < classTrees.length; t++) sum += walkTree(classTrees[t], features);
-    rawScores[k] = sum;
+    rawScores[k] += sum;
   }
+  const weights: number[][] = model.weights || [];
+  for (let k = 0; k < weights.length && k < K; k++) {
+    const w = weights[k];
+    let sum = 0;
+    for (let i = 0; i < features.length; i++) sum += features[i] * (w[i] ?? 0);
+    sum += w[features.length] ?? 0;
+    rawScores[k] += sum;
+  }
+  const rules: HeuristicRule[] = model.rules || [];
+  for (const rule of rules) {
+    const conds = rule.when || [];
+    if (conds.length > 0 && conds.every((c) => ruleMatches(c, features))) {
+      const add = rule.add || [];
+      for (let k = 0; k < K; k++) rawScores[k] += add[k] ?? 0;
+    }
+  }
+  const scale = Number(model.leafScale) || 32;
+  const temperature = Number(model.temperature) || 1;
   let max = -Infinity;
   for (let k = 0; k < rawScores.length; k++) if (rawScores[k] > max) max = rawScores[k];
   const denom = scale * temperature;
@@ -82,7 +118,7 @@ function predict(model: any, labels: readonly string[], text: string, maskWordHa
   let best = 0;
   let secondProb = 0;
   let h = 0;
-  const probs = new Array<number>(labels.length);
+  const probs = new Array<number>(K);
   for (let k = 0; k < exps.length; k++) {
     const p = exps[k] / total;
     probs[k] = p;
@@ -92,9 +128,9 @@ function predict(model: any, labels: readonly string[], text: string, maskWordHa
   for (let k = 0; k < probs.length; k++) {
     if (k !== best && probs[k] > secondProb) secondProb = probs[k];
   }
-  const maxH = Math.log(Math.max(2, labels.length));
+  const maxH = Math.log(Math.max(2, K));
   const scores: Record<string, number> = {};
-  for (let k = 0; k < labels.length; k++) scores[labels[k]] = Math.round(probs[k] * 10000) / 10000;
+  for (let k = 0; k < K; k++) scores[labels[k]] = Math.round(probs[k] * 10000) / 10000;
   return {
     label: labels[best],
     confidence: Math.round(probs[best] * 10000) / 10000,
@@ -147,18 +183,24 @@ export function classifyCodeLanguage(raw: unknown): { lang: AutoUiCodeLang; conf
 }
 
 export function autoUiModelInfo(): {
-  version: number; labels: string[]; features: string[]; treeCount: number; leafScale: number; temperature: number;
-  langLabels: string[]; langTreeCount: number; langTemperature: number;
+  version: number; labels: string[]; features: string[]; treeCount: number; linearClasses: number; ruleCount: number; leafScale: number; temperature: number;
+  langLabels: string[]; langTreeCount: number; langLinearClasses: number; langRuleCount: number; langTemperature: number;
 } {
+  const blockTrees = MODEL.trees || [];
+  const langTrees = LANG_MODEL.trees || [];
   return {
     version: Number(MODEL.version) || 0,
     labels: LABELS.slice(),
     features: AUTO_UI_FEATURES.slice(),
-    treeCount: TREES.reduce((n, ts) => n + ts.length, 0),
+    treeCount: blockTrees.reduce((n: number, ts: any[]) => n + ts.length, 0),
+    linearClasses: (MODEL.weights || []).length,
+    ruleCount: (MODEL.rules || []).length,
     leafScale: LEAF_SCALE,
     temperature: TEMPERATURE,
     langLabels: LANG_LABELS.slice(),
-    langTreeCount: LANG_TREES.reduce((n, ts) => n + ts.length, 0),
+    langTreeCount: langTrees.reduce((n: number, ts: any[]) => n + ts.length, 0),
+    langLinearClasses: (LANG_MODEL.weights || []).length,
+    langRuleCount: (LANG_MODEL.rules || []).length,
     langTemperature: LANG_TEMPERATURE,
   };
 }

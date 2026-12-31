@@ -22,8 +22,8 @@ raw text / Markdown block
           ▼
   113 integer features          layout / symbols / logs / diagrams / code cues / word-hash
           │
-          ├── block model       12 classes x 40 trees, integer thresholds
-          └── language model    11 classes x 30 trees (word-hash masked)
+          ├── block model       12 classes: closed-form ridge weights + explicit heuristic rules
+          └── language model    11 classes: closed-form ridge weights + explicit rules (word-hash masked)
           │
           ▼
   product renderer              Relay DOM components / lark-agent Feishu Card 2.0
@@ -44,7 +44,7 @@ raw text / Markdown block
 ```text
 auto-ui/
 ├── auto-ui-features.ts      canonical 113-feature extractor + labels
-├── auto-ui-core.ts          sanitizer + quantized tree inference
+├── auto-ui-core.ts          sanitizer + heuristic-ridge/tree inference
 ├── auto-ui-model.ts         generated TS block model
 ├── auto-ui-lang-model.ts    generated TS language model
 ├── models/                  generated canonical JSON models for non-TS runtimes

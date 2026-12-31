@@ -27,14 +27,22 @@ test('model artifacts expose shared labels and feature contract', () => {
   assert.deepEqual(info.features, [...AUTO_UI_FEATURES]);
   assert.deepEqual(info.langLabels, [...AUTO_UI_CODE_LANGS]);
   assert.equal(info.features.length, 113);
-  assert.equal(info.treeCount, 12 * 40);
-  assert.equal(info.langTreeCount, 11 * 30);
+  assert.equal(info.treeCount, 0);
+  assert.equal(info.linearClasses, 12);
+  assert.equal(info.ruleCount, 6);
+  assert.equal(info.langTreeCount, 0);
+  assert.equal(info.langLinearClasses, 11);
+  assert.equal(info.langRuleCount, 1);
   const block = JSON.parse(readFileSync(join(root, 'models', 'auto-ui-model.json'), 'utf8'));
   const lang = JSON.parse(readFileSync(join(root, 'models', 'auto-ui-lang-model.json'), 'utf8'));
   assert.equal(block.featureCount, 113);
   assert.equal(lang.featureCount, 113);
-  assert.equal(block.trees.length, 12);
-  assert.equal(lang.trees.length, 11);
+  assert.equal(block.approach, 'heuristic-ridge');
+  assert.equal(lang.approach, 'heuristic-ridge');
+  assert.equal(block.weights.length, 12);
+  assert.equal(lang.weights.length, 11);
+  assert.equal(block.rules.length, 6);
+  assert.equal(lang.rules.length, 1);
 });
 
 test('golden fixture matches features, predictions and sanitizer exactly', () => {
