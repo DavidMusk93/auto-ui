@@ -228,12 +228,8 @@ impl Classifier {
                 }
             }
         }
-        let max = logits
-            .iter()
-            .cloned()
-            .fold(f64::NEG_INFINITY, f64::max);
-        let temp = (self.artifact.leaf_scale.max(1) as f64)
-            * self.artifact.temperature.max(0.01);
+        let max = logits.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        let temp = (self.artifact.leaf_scale.max(1) as f64) * self.artifact.temperature.max(0.01);
         let exps: Vec<f64> = logits.iter().map(|v| ((v - max) / temp).exp()).collect();
         let sum: f64 = exps.iter().sum();
         let probs: Vec<f32> = exps
