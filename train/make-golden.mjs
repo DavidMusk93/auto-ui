@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const core = await import(pathToFileURL(join(root, 'dist', 'auto-ui-core.js')).href);
 const features = await import(pathToFileURL(join(root, 'dist', 'auto-ui-features.js')).href);
-const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, classifyLinkLayout, sanitizeAutoUiText } = core;
+const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, classifyLinkLayout, conciseTitle, sanitizeAutoUiText } = core;
 const { extractAutoUiFeatures } = features;
 
 const samples = [
@@ -89,11 +89,20 @@ const linkLayout = linkLayoutSamples.map(([name, text]) => {
   const p = classifyLinkLayout(text);
   return { name, text, label: p.label, confidence: p.confidence, margin: p.margin, reason: p.reason };
 });
+const titleSamples = [
+  ['actual_report_lead', '已完成修正，按 Velox 路线重新实现并验证，代码、lint、TLA、CF、MR 和 nmem 记忆均已处理；'],
+  ['explicit_heading', '# 渲染修复验收'],
+  ['bold_lead', '**归因结论**'],
+  ['evaluation_label', '评估结论：该函数适合做成 标准内置 UDF，不适合做成插件 UDF。'],
+  ['english_long', 'Fix link button layout so it follows text without wrapping and keep compact spacing.'],
+];
+const titles = titleSamples.map(([name, input]) => ({ name, input, expected: conciseTitle(input) }));
 const payload = {
   source: 'auto-ui',
   samples: golden,
   links,
   linkLayout,
+  titles,
   sanitize: sanitizeAutoUiText(samples[samples.length - 1][1]),
 };
 writeFileSync(join(root, 'tests', 'golden.json'), JSON.stringify(payload, null, 1) + '\n');

@@ -10,7 +10,8 @@ Markdown/code fallback on low confidence or invalid structure.
 
 Shared **Auto-UI** core for routing arbitrary Markdown/text blocks into lossless rich UI:
 a 113-feature extractor, text sanitizer, a 12-class block router, an 11-class
-code-language detector, a 2-class link-permission policy and a 2-class link-layout policy. One training
+code-language detector, a 2-class link-permission policy, a 2-class link-layout policy
+and a concise header-title policy. One training
 pipeline and one model artifact, with TypeScript and Rust runtimes that share
 the same golden fixture.
 
@@ -42,6 +43,7 @@ raw text / Markdown block
 | Language (11) | `rust`, `js`, `py`, `c`, `go`, `sh`, `sql`, `tla`, `json`, `html`, `java` |
 | Link permission (2) | `public`, `restricted` (internal/code/private host → requires developer audience) |
 | Link layout (2) | `inline_compact` (text + button adjacent on same row, auto widths, tight 2px gap, no line break), `standalone` (button only) |
+| Title policy | concise header title (<=24 CJK / 48 ASCII chars) from heading/bold/lead clause |
 
 ## Repository layout
 

@@ -137,6 +137,42 @@ export function classifyBlockByCode(raw: string): CodePolicyPrediction<AutoUiLab
 
 
 /**
+ * Pure-code concise header title extractor. Picks the first informative clause
+ * from the leading line (strips heading/bold/label markers), skips generic
+ * filler such as "已完成修正", and clamps to 24 CJK chars / 48 ASCII chars.
+ */
+export function conciseTitleByCode(raw: string, maxChars = 24): string {
+  const lines = String(raw || '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return '';
+  let line = lines[0]
+    .replace(/^#{1,6}\s+/, '')
+    .replace(/^>\s+/, '')
+    .trim();
+  const bold = line.match(/^\*\*([^*]+)\*\*/);
+  if (bold) line = bold[1].trim();
+  line = line
+    .replace(/^(?:标题|title)[:：]\s*/i, '')
+    .replace(/^(?:评估结论|结论|summary)[:：]\s*/i, '')
+    .trim();
+  const generic = new Set(['已完成', '已完成修正', '已修复', '修复完成', '完成', '结论', '总结', '摘要', '评估结论', '结果', '验证', '背景', '说明']);
+  const clauses = line.split(/[，,；;。！？!?]/).map((c) => c.trim()).filter(Boolean);
+  let pick = clauses.find((c) => [...c.replace(/[:：\s]/g, '')].length >= 4 && !generic.has(c.replace(/[:：\s]/g, '')))
+    || clauses[0]
+    || line;
+  pick = pick.replace(/[:：]\s*$/, '').trim();
+  const hasCjk = /[\u3400-\u9fff]/.test(pick);
+  const limit = hasCjk ? maxChars : maxChars * 2;
+  const chars = [...pick];
+  if (chars.length <= limit) return pick;
+  const head = chars.slice(0, limit).join('');
+  if (!hasCjk) {
+    const lastSpace = head.lastIndexOf(' ');
+    if (lastSpace >= Math.floor(limit * 0.5)) return head.slice(0, lastSpace).trim();
+  }
+  return head.trim();
+}
+
+/**
  * Pure-code two-class link permission policy (`AUTO_UI_LINK_LABELS`):
  *   public      - safe for every chat member
  *   restricted  - internal/code-host or private target; needs developer audience

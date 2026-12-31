@@ -29,7 +29,7 @@ import {
 import { AUTO_UI_MODEL } from './auto-ui-model.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_LANG_MODEL } from './auto-ui-lang-model.js';
-import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode } from './auto-ui-policies.js';
+import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode, conciseTitleByCode } from './auto-ui-policies.js';
 
 type TreeNode = number[] | [number, number, TreeNode, TreeNode];
 
@@ -260,13 +260,18 @@ export function classifyLinkLayout(raw: unknown): AutoUiLinkLayoutPrediction {
   };
 }
 
+/** Concise header title (<=24 CJK / 48 ASCII chars) from Markdown lead text. */
+export function conciseTitle(raw: unknown, maxChars = 24): string {
+  return conciseTitleByCode(String(raw ?? ''), maxChars);
+}
+
 export function autoUiModelInfo(): {
   mode: string; version: number; labels: string[]; features: string[]; langLabels: string[]; linkLabels: string[]; linkLayoutLabels: string[];
   blockPolicy: string; langPolicy: string; linkPolicy: string; linkLayoutPolicy: string; policySourceBytes: number;
 } {
   return {
     mode: 'pure-code',
-    version: 5,
+    version: 6,
     labels: LABELS.slice(),
     features: AUTO_UI_FEATURES.slice(),
     langLabels: LANG_LABELS.slice(),
@@ -276,6 +281,6 @@ export function autoUiModelInfo(): {
     langPolicy: 'classifyLangByCode',
     linkPolicy: 'classifyLinkByCode',
     linkLayoutPolicy: 'classifyLinkLayoutByCode',
-    policySourceBytes: 22112,
+    policySourceBytes: 23752,
   };
 }

@@ -4604,5 +4604,32 @@
    "reason": "text_with_link_compact"
   }
  ],
+ "titles": [
+  {
+   "name": "actual_report_lead",
+   "input": "已完成修正，按 Velox 路线重新实现并验证，代码、lint、TLA、CF、MR 和 nmem 记忆均已处理；",
+   "expected": "按 Velox 路线重新实现并验证"
+  },
+  {
+   "name": "explicit_heading",
+   "input": "# 渲染修复验收",
+   "expected": "渲染修复验收"
+  },
+  {
+   "name": "bold_lead",
+   "input": "**归因结论**",
+   "expected": "归因结论"
+  },
+  {
+   "name": "evaluation_label",
+   "input": "评估结论：该函数适合做成 标准内置 UDF，不适合做成插件 UDF。",
+   "expected": "该函数适合做成 标准内置 UDF"
+  },
+  {
+   "name": "english_long",
+   "input": "Fix link button layout so it follows text without wrapping and keep compact spacing.",
+   "expected": "Fix link button layout so it follows text"
+  }
+ ],
  "sanitize": "red text\nline2\n\nline3"
 }

@@ -9,6 +9,7 @@ import {
   classifyCodeLanguage,
   classifyLinkPermission,
   classifyLinkLayout,
+  conciseTitle,
   sanitizeAutoUiText,
   autoUiModelInfo,
 } from '../dist/auto-ui-core.js';
@@ -76,6 +77,10 @@ test('golden fixture matches features, predictions and sanitizer exactly', () =>
     assert.ok(Math.abs(layout.confidence - sample.confidence) < 0.002, `link layout confidence ${sample.name}`);
     assert.equal(layout.reason, sample.reason, `link layout reason ${sample.name}`);
   }
+  assert.ok(golden.titles.length >= 4);
+  for (const sample of golden.titles) {
+    assert.equal(conciseTitle(sample.input), sample.expected, `concise title ${sample.name}`);
+  }
 });
 
 test('sanitizer strips ANSI/control/zero-width and normalizes blank lines', () => {
@@ -111,4 +116,11 @@ test('link layout policy keeps text and button on one inline row', () => {
   assert.equal(classifyLinkLayout('https://example.com/docs').label, 'standalone');
   assert.equal(classifyLinkLayout('[查看 MR !1](https://code.byted.org/x)').label, 'standalone');
   assert.equal(classifyLinkLayout('- [https://example.com/docs](https://example.com/docs)').label, 'standalone');
+});
+
+test('concise title policy compresses long lead sentences and keeps headings', () => {
+  assert.equal(conciseTitle('已完成修正，按 Velox 路线重新实现并验证，代码、lint、TLA、CF、MR 和 nmem 记忆均已处理；'), '按 Velox 路线重新实现并验证');
+  assert.equal(conciseTitle('# 渲染修复验收'), '渲染修复验收');
+  assert.equal(conciseTitle('**归因结论**'), '归因结论');
+  assert.ok([...conciseTitle('评估结论：该函数适合做成 标准内置 UDF，不适合做成插件 UDF。')].length <= 24);
 });

@@ -651,6 +651,109 @@ regex_static!(LINK_MAILTO_RE, r#"(?:^|[\s(<])(mailto:[^\s)>,"']+)"#);
 regex_static!(LINK_URI_SCHEME_RE, r"^([a-zA-Z][a-zA-Z0-9+.-]*)://");
 
 /// Pure-code two-class link permission policy: `public` vs `restricted`.
+const GENERIC_TITLE_CLAUSES: &[&str] = &[
+    "已完成",
+    "已完成修正",
+    "已修复",
+    "修复完成",
+    "完成",
+    "结论",
+    "总结",
+    "摘要",
+    "评估结论",
+    "结果",
+    "验证",
+    "背景",
+    "说明",
+];
+
+/// Pure-code concise header title: first informative clause, capped to
+/// `max_chars` CJK chars or `max_chars * 2` ASCII chars.
+pub fn concise_title_by_code(raw: &str, max_chars: usize) -> String {
+    let Some(first_line) = raw
+        .replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .map(str::to_string)
+    else {
+        return String::new();
+    };
+    let mut line = first_line
+        .trim_start_matches(|ch: char| ch == '#')
+        .trim()
+        .to_string();
+    if let Some(rest) = line.strip_prefix('>') {
+        line = rest.trim().to_string();
+    }
+    if line.starts_with("**") {
+        if let Some(end) = line[2..].find("**") {
+            line = line[2..2 + end].trim().to_string();
+        }
+    }
+    for prefix in ["标题:", "标题：", "title:", "title：", "Title:", "Title："] {
+        if let Some(rest) = line.strip_prefix(prefix) {
+            line = rest.trim().to_string();
+            break;
+        }
+    }
+    for prefix in [
+        "评估结论:",
+        "评估结论：",
+        "结论:",
+        "结论：",
+        "summary:",
+        "summary：",
+    ] {
+        if let Some(rest) = line.strip_prefix(prefix) {
+            line = rest.trim().to_string();
+            break;
+        }
+    }
+    let clauses: Vec<&str> = line
+        .split(['，', ',', '；', ';', '。', '！', '？', '!', '?'])
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .collect();
+    let non_generic = |clause: &str| -> bool {
+        let normalized: String = clause
+            .chars()
+            .filter(|ch| !ch.is_whitespace() && *ch != ':' && *ch != '：')
+            .collect();
+        normalized.chars().count() >= 4 && !GENERIC_TITLE_CLAUSES.contains(&normalized.as_str())
+    };
+    let mut pick = clauses
+        .iter()
+        .copied()
+        .find(|clause| non_generic(clause))
+        .or_else(|| clauses.first().copied())
+        .unwrap_or(line.as_str())
+        .trim_end_matches([':', '：'])
+        .trim()
+        .to_string();
+    if pick.is_empty() {
+        pick = line.trim().to_string();
+    }
+    let has_cjk = pick
+        .chars()
+        .any(|ch| ('\u{3400}'..='\u{9fff}').contains(&ch));
+    let limit = if has_cjk { max_chars } else { max_chars * 2 };
+    let chars: Vec<char> = pick.chars().collect();
+    if chars.len() <= limit {
+        return pick;
+    }
+    let head: String = chars.into_iter().take(limit).collect();
+    if !has_cjk {
+        if let Some(space) = head.rfind(' ') {
+            if space >= limit / 2 {
+                return head[..space].trim().to_string();
+            }
+        }
+    }
+    head.trim().to_string()
+}
+
 pub fn classify_link_by_code(raw: &str) -> PolicyPrediction {
     let trimmed = raw.trim();
     if trimmed.is_empty() {

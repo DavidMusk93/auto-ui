@@ -74,6 +74,7 @@ const correctionResults = correctionRows.map((row) => {
   let got;
   if (row.kind === 'link_layout') got = core.classifyLinkLayout(row.input).label;
   else if (row.kind === 'link_permission') got = core.classifyLinkPermission(row.input).label;
+  else if (row.kind === 'title_policy') got = core.conciseTitle(row.input);
   else throw new Error(`unknown ui correction kind: ${row.kind}`);
   return { kind: row.kind, input: row.input, expected: row.label, got, ok: got === row.label };
 });

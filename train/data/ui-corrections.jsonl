@@ -7,3 +7,5 @@
 {"kind": "link_permission", "input": "https://grafana.corp/d/abc/overview", "label": "restricted", "note": "internal corp host"}
 {"kind": "link_permission", "input": "https://example.com/docs/guide", "label": "public", "note": "public documentation link"}
 {"kind": "link_layout", "input": "MR：https://code.byted.org/tide/stream_engine/merge_requests/3283", "label": "inline_compact", "note": "compact adjacent columns: text auto width + button auto width + 2px spacing, no wrap; avoid weighted column gap"}
+{"kind": "title_policy", "input": "已完成修正，按 Velox 路线重新实现并验证，代码、lint、TLA、CF、MR 和 nmem 记忆均已处理；", "label": "按 Velox 路线重新实现并验证", "note": "header title must be concise and informative, not the full lead sentence"}
+{"kind": "title_policy", "input": "评估结论：该函数适合做成 标准内置 UDF，不适合做成插件 UDF。", "label": "该函数适合做成 标准内置 UDF", "note": "strip generic label and stop at clause boundary"}

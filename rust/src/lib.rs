@@ -945,6 +945,11 @@ pub struct LinkPrediction {
     pub reason: String,
 }
 
+/// Concise header title (<=24 CJK / 48 ASCII chars) from Markdown lead text.
+pub fn concise_title(raw: &str) -> String {
+    policies::concise_title_by_code(raw, 24)
+}
+
 /// Classify whether a link needs developer permission (`restricted`) or is `public`.
 pub fn classify_link_permission(raw: &str) -> LinkPrediction {
     let prediction = policies::classify_link_by_code(raw);
@@ -1258,7 +1263,16 @@ mod tests {
         links: Vec<GoldenLink>,
         #[serde(rename = "linkLayout")]
         link_layout: Vec<GoldenLinkLayout>,
+        titles: Vec<GoldenTitle>,
         sanitize: String,
+    }
+
+    #[derive(Deserialize)]
+    struct GoldenTitle {
+        name: String,
+        #[serde(rename = "input")]
+        input: String,
+        expected: String,
     }
 
     #[derive(Deserialize)]
@@ -1423,6 +1437,20 @@ mod tests {
                 prediction.reason, sample.reason,
                 "link layout reason {}",
                 sample.name
+            );
+        }
+    }
+
+    #[test]
+    fn concise_title_matches_golden_vectors() {
+        let golden = golden();
+        assert!(golden.titles.len() >= 4);
+        for sample in &golden.titles {
+            let title = concise_title(&sample.input);
+            assert_eq!(
+                title, sample.expected,
+                "concise title {} ({})",
+                sample.name, sample.input
             );
         }
     }

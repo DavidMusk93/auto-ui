@@ -21,8 +21,9 @@ const allowed = {
   link_layout: ['inline_compact', 'standalone'],
   link_permission: ['public', 'restricted'],
 };
-if (!allowed[kind] || !input || !allowed[kind].includes(label)) {
-  console.error('usage: record-ui-correction.mjs --kind link_layout|link_permission --input TEXT --label LABEL [--note TEXT]');
+// title_policy labels are free-form expected concise titles (<=24 CJK chars).
+if ((!allowed[kind] && kind !== 'title_policy') || !input || !label || (allowed[kind] && !allowed[kind].includes(label))) {
+  console.error('usage: record-ui-correction.mjs --kind link_layout|link_permission|title_policy --input TEXT --label LABEL [--note TEXT]');
   process.exit(2);
 }
 const file = join(root, 'train', 'data', 'ui-corrections.jsonl');
