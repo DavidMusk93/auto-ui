@@ -44,6 +44,7 @@ raw text / Markdown block
 | Link permission (2) | `public`, `restricted` (internal/code/private host → requires developer audience) |
 | Link layout (2) | `inline_compact` (text + button adjacent on same row, auto widths, tight 2px gap, no line break), `standalone` (button only) |
 | Title policy | concise header title (<=24 CJK / 48 ASCII chars) from heading/bold/lead clause |
+| Summary policy | prose-only summary; skips headings, fences, tables, lists, blockquotes and link-only lines |
 | Progress stage (4) | `research`, `modify`, `verify`, `other` from full `tool · detail` |
 | Table layout (4) | `kv_rows` (2-col with in-grid header), `native_table` (3-4 cols), `row_cards` (5+ cols), `fallback_markdown` |
 

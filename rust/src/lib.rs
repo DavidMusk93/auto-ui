@@ -974,6 +974,11 @@ pub fn concise_title(raw: &str) -> String {
     policies::concise_title_by_code(raw, 24)
 }
 
+/// Markdown prose summary that skips tables, lists, headings and fences.
+pub fn summary_from_markdown(raw: &str, fallback: &str) -> String {
+    policies::summary_from_markdown_by_code(raw, fallback, 240)
+}
+
 /// Classify whether a link needs developer permission (`restricted`) or is `public`.
 pub fn classify_link_permission(raw: &str) -> LinkPrediction {
     let prediction = policies::classify_link_by_code(raw);
@@ -1546,6 +1551,24 @@ mod tests {
                 sample.name
             );
         }
+    }
+
+    #[test]
+    fn structured_lists_stay_prose_and_summary_skips_structural_blocks() {
+        let bullets = "- d2 CF velox focused：`suite` 通过 88 个测试，1/1 ctest passed。\n- Gateway `NativeLoaderSuite`：13/13 passed，`BUILD SUCCESS`。";
+        assert_eq!(classify_block(bullets).label, "prose");
+        let mixed = "| 仓库 | 分支 |\n| --- | --- |\n| tide/velox | main |\n\n已刷新原生引擎并完成 Gateway 验证。";
+        assert_eq!(
+            summary_from_markdown(mixed, ""),
+            "已刷新原生引擎并完成 Gateway 验证。"
+        );
+        assert_eq!(
+            summary_from_markdown(
+                "## 交付结果\n\n| a | b |\n| --- | --- |\n| 1 | 2 |",
+                "fallback"
+            ),
+            "fallback"
+        );
     }
 
     #[test]

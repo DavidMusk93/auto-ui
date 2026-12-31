@@ -104,10 +104,15 @@ export function classifyBlockByCode(raw: string): CodePolicyPrediction<AutoUiLab
   }
 
   // 9. Log (timestamps, severity levels, pytest/test summaries, stack traces, exit codes)
+  // Markdown bullet lists are structured prose, not a log fence: verification
+  // evidence such as "- Gateway suite: 13/13 passed" must keep its list/table
+  // structure instead of becoming a plain_text code block.
   const tsLines = nonEmpty.filter(l => /^(?:\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}|\[\d{2}:\d{2}:\d{2}|\d{2}:\d{2}:\d{2}[.,]\d{3})/.test(l)).length;
   const sevLines = nonEmpty.filter(l => /\b(?:INFO|WARN(?:ING)?|ERROR|FATAL|DEBUG|TRACE|PANIC|FAIL(?:ED)?|PASS(?:ED)?|OK)\b|^(?:错误|警告|信息|失败|完成|通过|调试)[：:]|exit(?:ed with)? code \d+|test session starts/i.test(l)).length;
   const stackLines = nonEmpty.filter(l => /^\s*(?:at\s+\S+\s*\(|File "[^"]+", line \d+|Caused by:|Traceback\b|goroutine \d+)/.test(l)).length;
-  if ((tsLines >= 2 && tsLines / n >= 0.4) || stackLines >= 2 || (n >= 2 && sevLines / n >= 0.5 && nonEmpty.every(l => l.length < 220) && !nonEmpty.some(l => /^[A-Z_]{2,}=/.test(l)))) {
+  const listLines = nonEmpty.filter(l => /^(?:[-*+]\s+|\d+[.)]\s+)/.test(l)).length;
+  const structuredList = listLines >= 2 && listLines / n >= 0.6;
+  if ((tsLines >= 2 && tsLines / n >= 0.4) || stackLines >= 2 || (!structuredList && n >= 2 && sevLines / n >= 0.5 && nonEmpty.every(l => l.length < 220) && !nonEmpty.some(l => /^[A-Z_]{2,}=/.test(l)))) {
     return { label: 'log', confidence: 0.95, margin: 0.85, reason: tsLines >= 2 ? 'timestamp_log' : stackLines >= 2 ? 'stack_trace' : 'severity_log' };
   }
 
@@ -451,4 +456,39 @@ export function classifyTableLayoutByCode(raw: string): CodePolicyPrediction<Aut
   if (cells === 2) return { label: 'kv_rows', confidence: 0.96, margin: 0.92, reason: `columns_${cells}` };
   if (cells <= 4) return { label: 'native_table', confidence: 0.95, margin: 0.9, reason: `columns_${cells}` };
   return { label: 'row_cards', confidence: 0.96, margin: 0.92, reason: `columns_${cells}` };
+}
+
+
+/**
+ * Pure-code Markdown prose summary extractor. Skips headings, fenced code,
+ * Markdown tables, bullets/ordered lists, blockquotes, standalone bold
+ * section labels and bare link lines so a card summary is never a duplicated
+ * table/list wall; falls back to `fallback` when no prose paragraph exists.
+ */
+export function summaryFromMarkdownByCode(raw: string, fallback = '', maxChars = 240): string {
+  const normalized = String(raw || '').replace(/\r\n?/g, '\n');
+  let fence: string | null = null;
+  const parts: string[] = [];
+  for (const line of normalized.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+      const marker = trimmed[0];
+      if (fence === null) fence = marker;
+      else if (fence === marker) fence = null;
+      continue;
+    }
+    if (fence !== null || !trimmed) continue;
+    if (/^#{1,6}\s/.test(trimmed)) continue;
+    if (trimmed.startsWith('|') || trimmed.startsWith('>')) continue;
+    if (/^(?:[-*+]\s+|\d+[.)]\s+)/.test(trimmed)) continue;
+    if (/^\*\*[^*\n]+\*\*$/.test(trimmed) || /^__[^_\n]+__$/.test(trimmed)) continue;
+    if (/^\[[^\]]+\]\([^)]+\)$/.test(trimmed) || /^https?:\/\/\S+$/.test(trimmed)) continue;
+    parts.push(trimmed);
+    if ([...parts.join(' ')].length >= maxChars) break;
+  }
+  const joined = parts.join(' ').replace(/\s+/g, ' ').trim();
+  const source = joined || String(fallback || '').trim();
+  const chars = [...source.replace(/\s+/g, ' ')];
+  if (chars.length <= maxChars) return chars.join('');
+  return chars.slice(0, maxChars).join('');
 }

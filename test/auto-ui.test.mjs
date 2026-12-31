@@ -12,6 +12,7 @@ import {
   classifyProgressStage,
   classifyTableLayout,
   conciseTitle,
+  summaryFromMarkdown,
   sanitizeAutoUiText,
   autoUiModelInfo,
 } from '../dist/auto-ui-core.js';
@@ -49,6 +50,19 @@ test('pure-code policies expose shared labels and feature contract', () => {
   const lang = JSON.parse(readFileSync(join(root, 'models', 'auto-ui-lang-model.json'), 'utf8'));
   assert.equal(block.featureCount, 113);
   assert.equal(lang.featureCount, 113);
+});
+
+test('verification bullets stay prose and summary skips structural markdown', () => {
+  const bullets = '- d2 CF velox focused：`suite` 通过 88 个测试，1/1 ctest passed。\n- Gateway `NativeLoaderSuite`：13/13 passed，`BUILD SUCCESS`。';
+  assert.equal(classifyAutoUiBlock(bullets).label, 'prose');
+  assert.equal(
+    summaryFromMarkdown('| 仓库 | 分支 |\n| --- | --- |\n| tide/velox | main |\n\n已刷新原生引擎并完成 Gateway 验证。', ''),
+    '已刷新原生引擎并完成 Gateway 验证。'
+  );
+  assert.equal(
+    summaryFromMarkdown('## 交付结果\n\n| 仓库 | 分支 |\n| --- | --- |\n| tide/velox | main |', 'fallback'),
+    'fallback'
+  );
 });
 
 test('golden fixture matches features, predictions and sanitizer exactly', () => {

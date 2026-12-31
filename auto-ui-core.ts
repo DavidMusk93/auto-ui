@@ -33,7 +33,7 @@ import {
 import { AUTO_UI_MODEL } from './auto-ui-model.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_LANG_MODEL } from './auto-ui-lang-model.js';
-import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode, classifyProgressStageByCode, classifyTableLayoutByCode, conciseTitleByCode } from './auto-ui-policies.js';
+import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode, classifyProgressStageByCode, classifyTableLayoutByCode, conciseTitleByCode, summaryFromMarkdownByCode } from './auto-ui-policies.js';
 
 type TreeNode = number[] | [number, number, TreeNode, TreeNode];
 
@@ -303,6 +303,11 @@ export function classifyTableLayout(raw: unknown): AutoUiTableLayoutPrediction {
 /** Concise header title (<=24 CJK / 48 ASCII chars) from Markdown lead text. */
 export function conciseTitle(raw: unknown, maxChars = 24): string {
   return conciseTitleByCode(String(raw ?? ''), maxChars);
+}
+
+/** Markdown prose summary that skips tables, lists, headings and fences. */
+export function summaryFromMarkdown(raw: unknown, fallback = '', maxChars = 240): string {
+  return summaryFromMarkdownByCode(String(raw ?? ''), String(fallback ?? ''), maxChars);
 }
 
 export function autoUiModelInfo(): {

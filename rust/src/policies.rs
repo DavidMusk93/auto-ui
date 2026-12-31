@@ -79,6 +79,7 @@ regex_static!(
     r#"^\s*(?:at\s+\S+\s*\(|File "[^"]+", line \d+|Caused by:|Traceback\b|goroutine \d+)"#
 );
 regex_static!(ENV_LINE, r"^[A-Z_]{2,}=");
+regex_static!(MD_LIST_LINE, r"^(?:[-*+]\s+|\d+[.)]\s+)");
 regex_static!(INI_SECTION, r"^\[[A-Za-z0-9_.-]+\]$");
 regex_static!(COMMENT_HASH, r"^#\s*");
 regex_static!(
@@ -514,9 +515,14 @@ pub fn classify_block_by_code(raw: &str) -> PolicyPrediction {
     let ts_lines = count_matches(&non_empty, &TS_LINE);
     let sev_lines = count_matches(&non_empty, &SEV_LINE);
     let stack_lines = count_matches(&non_empty, &STACK_LINE);
+    // Markdown bullet lists are structured prose, not a log fence: keep
+    // verification evidence as markdown/table rows instead of plain_text.
+    let list_lines = count_matches(&non_empty, &MD_LIST_LINE);
+    let structured_list = list_lines >= 2 && ratio(list_lines, n) >= 0.6;
     if (ts_lines >= 2 && ratio(ts_lines, n) >= 0.4)
         || stack_lines >= 2
-        || (n >= 2
+        || (!structured_list
+            && n >= 2
             && ratio(sev_lines, n) >= 0.5
             && non_empty.iter().all(|line| line.chars().count() < 220)
             && !non_empty.iter().any(|line| ENV_LINE.is_match(line)))
@@ -589,6 +595,77 @@ pub fn classify_block_by_code(raw: &str) -> PolicyPrediction {
         confidence: 0.92,
         margin: 0.8,
         reason: "prose_default".to_string(),
+    }
+}
+
+/// Pure-code Markdown prose summary extractor. Skips headings, fences,
+/// Markdown tables, lists, blockquotes, standalone bold headings and pure
+/// link lines so card summaries never become a duplicated table/list wall.
+pub fn summary_from_markdown_by_code(raw: &str, fallback: &str, max_chars: usize) -> String {
+    let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let mut fence: Option<char> = None;
+    let mut parts: Vec<String> = Vec::new();
+    for line in normalized.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            let marker = trimmed.chars().next().unwrap_or('`');
+            match fence {
+                None => fence = Some(marker),
+                Some(current) if current == marker => fence = None,
+                Some(_) => {}
+            }
+            continue;
+        }
+        if fence.is_some() || trimmed.is_empty() {
+            continue;
+        }
+        if trimmed.starts_with('#')
+            || trimmed.starts_with('|')
+            || trimmed.starts_with('>')
+            || MD_LIST_LINE.is_match(trimmed)
+        {
+            continue;
+        }
+        let standalone_bold =
+            (trimmed.starts_with("**") && trimmed.ends_with("**") && trimmed.chars().count() > 4)
+                || (trimmed.starts_with("__")
+                    && trimmed.ends_with("__")
+                    && trimmed.chars().count() > 4);
+        if standalone_bold {
+            continue;
+        }
+        if (trimmed.starts_with('[') && trimmed.contains("](") && trimmed.ends_with(')'))
+            || trimmed.starts_with("http://")
+            || trimmed.starts_with("https://")
+        {
+            continue;
+        }
+        parts.push(trimmed.to_string());
+        let joined_len: usize = parts.iter().map(|part| part.chars().count()).sum::<usize>()
+            + parts.len().saturating_sub(1);
+        if joined_len >= max_chars {
+            break;
+        }
+    }
+    let joined = parts
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let source = if joined.is_empty() {
+        fallback
+            .trim()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    } else {
+        joined
+    };
+    let chars: Vec<char> = source.chars().collect();
+    if chars.len() <= max_chars {
+        source
+    } else {
+        chars.into_iter().take(max_chars).collect()
     }
 }
 
