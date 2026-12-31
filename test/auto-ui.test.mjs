@@ -8,6 +8,7 @@ import {
   classifyAutoUiBlock,
   classifyCodeLanguage,
   classifyLinkPermission,
+  classifyLinkLayout,
   sanitizeAutoUiText,
   autoUiModelInfo,
 } from '../dist/auto-ui-core.js';
@@ -17,6 +18,7 @@ import {
   AUTO_UI_FEATURES,
   AUTO_UI_CODE_LANGS,
   AUTO_UI_LINK_LABELS,
+  AUTO_UI_LINK_LAYOUT_LABELS,
 } from '../dist/auto-ui-features.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -32,7 +34,9 @@ test('pure-code policies expose shared labels and feature contract', () => {
   assert.deepEqual(info.features, [...AUTO_UI_FEATURES]);
   assert.deepEqual(info.langLabels, [...AUTO_UI_CODE_LANGS]);
   assert.deepEqual(info.linkLabels, [...AUTO_UI_LINK_LABELS]);
+  assert.deepEqual(info.linkLayoutLabels, [...AUTO_UI_LINK_LAYOUT_LABELS]);
   assert.equal(info.linkPolicy, 'classifyLinkByCode');
+  assert.equal(info.linkLayoutPolicy, 'classifyLinkLayoutByCode');
   assert.equal(info.features.length, 113);
   const block = JSON.parse(readFileSync(join(root, 'models', 'auto-ui-model.json'), 'utf8'));
   const lang = JSON.parse(readFileSync(join(root, 'models', 'auto-ui-lang-model.json'), 'utf8'));
@@ -65,6 +69,13 @@ test('golden fixture matches features, predictions and sanitizer exactly', () =>
     assert.ok(Math.abs(link.margin - sample.margin) < 0.002, `link margin ${sample.name}`);
     assert.equal(link.reason, sample.reason, `link reason ${sample.name}`);
   }
+  assert.ok(golden.linkLayout.length >= 5);
+  for (const sample of golden.linkLayout) {
+    const layout = classifyLinkLayout(sample.text);
+    assert.equal(layout.label, sample.label, `link layout ${sample.name}`);
+    assert.ok(Math.abs(layout.confidence - sample.confidence) < 0.002, `link layout confidence ${sample.name}`);
+    assert.equal(layout.reason, sample.reason, `link layout reason ${sample.name}`);
+  }
 });
 
 test('sanitizer strips ANSI/control/zero-width and normalizes blank lines', () => {
@@ -92,4 +103,12 @@ test('link permission policy separates public and restricted links', () => {
   assert.equal(classifyLinkPermission('https://gitlab.internal/team/repo').label, 'restricted');
   assert.equal(classifyLinkPermission('https://notgithub.com/page').label, 'public');
   assert.equal(classifyLinkPermission('no link here').label, 'restricted');
+});
+
+test('link layout policy keeps text and button on one inline row', () => {
+  assert.equal(classifyLinkLayout('- velox_stream MR：[https://code.byted.org/x](https://code.byted.org/x)').label, 'inline');
+  assert.equal(classifyLinkLayout('详见 https://example.com/status 与详细说明。').label, 'inline');
+  assert.equal(classifyLinkLayout('https://example.com/docs').label, 'standalone');
+  assert.equal(classifyLinkLayout('[查看 MR !1](https://code.byted.org/x)').label, 'standalone');
+  assert.equal(classifyLinkLayout('- [https://example.com/docs](https://example.com/docs)').label, 'standalone');
 });

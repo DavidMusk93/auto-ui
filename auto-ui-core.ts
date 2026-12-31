@@ -22,12 +22,14 @@ import {
   type AutoUiCodeLang,
   AUTO_UI_LINK_LABELS,
   type AutoUiLinkLabel,
+  AUTO_UI_LINK_LAYOUT_LABELS,
+  type AutoUiLinkLayoutLabel,
 } from './auto-ui-features.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_MODEL } from './auto-ui-model.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_LANG_MODEL } from './auto-ui-lang-model.js';
-import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode } from './auto-ui-policies.js';
+import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode } from './auto-ui-policies.js';
 
 type TreeNode = number[] | [number, number, TreeNode, TreeNode];
 
@@ -240,20 +242,40 @@ export function classifyLinkPermission(raw: unknown): AutoUiLinkPrediction {
   };
 }
 
+export type AutoUiLinkLayoutPrediction = {
+  label: AutoUiLinkLayoutLabel;
+  confidence: number;
+  margin: number;
+  reason: string;
+};
+
+/** Classify whether a link line puts its button after text on the same row (`inline`) or alone (`standalone`). */
+export function classifyLinkLayout(raw: unknown): AutoUiLinkLayoutPrediction {
+  const result = classifyLinkLayoutByCode(String(raw ?? ''));
+  return {
+    label: result.label,
+    confidence: Math.round(Math.max(0, Math.min(0.9999, result.confidence)) * 10000) / 10000,
+    margin: Math.round(Math.max(0, Math.min(1, result.margin)) * 10000) / 10000,
+    reason: result.reason,
+  };
+}
+
 export function autoUiModelInfo(): {
-  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[]; linkLabels: string[];
-  blockPolicy: string; langPolicy: string; linkPolicy: string; policySourceBytes: number;
+  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[]; linkLabels: string[]; linkLayoutLabels: string[];
+  blockPolicy: string; langPolicy: string; linkPolicy: string; linkLayoutPolicy: string; policySourceBytes: number;
 } {
   return {
     mode: 'pure-code',
-    version: 4,
+    version: 5,
     labels: LABELS.slice(),
     features: AUTO_UI_FEATURES.slice(),
     langLabels: LANG_LABELS.slice(),
     linkLabels: AUTO_UI_LINK_LABELS.slice(),
+    linkLayoutLabels: AUTO_UI_LINK_LAYOUT_LABELS.slice(),
     blockPolicy: 'classifyBlockByCode',
     langPolicy: 'classifyLangByCode',
     linkPolicy: 'classifyLinkByCode',
-    policySourceBytes: 20827,
+    linkLayoutPolicy: 'classifyLinkLayoutByCode',
+    policySourceBytes: 22063,
   };
 }

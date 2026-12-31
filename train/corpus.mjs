@@ -958,3 +958,40 @@ export function generateLinkCorpus({ seed = 20261228, trainPerFamily = 12, holdo
   });
   return { train, holdout };
 }
+
+/* ----------------------- link layout corpus ----------------------- */
+
+export const LINK_LAYOUT_LABELS = ['inline', 'standalone'];
+
+export function generateLinkLayoutCorpus({ seed = 20261229, trainPerFamily = 16, holdoutPerFamily = 12 } = {}) {
+  const train = [];
+  const holdout = [];
+  const families = 4;
+  LINK_LAYOUT_LABELS.forEach((label, li) => {
+    const trainTotal = trainPerFamily * families;
+    const holdoutTotal = holdoutPerFamily * families;
+    for (let i = 0; i < trainTotal + holdoutTotal; i++) {
+      const isHoldout = i >= trainTotal;
+      const family = isHoldout ? (i - trainTotal) % families : i % families;
+      const rng = makeRng((seed + li * 100003 + i * 7919 + family * 104729) >>> 0);
+      const n = i + 1;
+      const url = isHoldout ? `https://docs.rs/crate/${n}` : `https://example.com/doc/${n}`;
+      const md = `[open ${n}](${url})`;
+      let text;
+      if (label === 'inline') {
+        text = rng.pick([
+          `- MR ${n}：${md}`,
+          `See ${url} for details.`,
+          `文档 ${n}：${md}`,
+          `- 指南：<${url}>`,
+        ]);
+      } else {
+        text = rng.pick([url, md, `<${url}>`, `- ${md}`]);
+      }
+      const sample = { label, text, split: isHoldout ? 'holdout' : 'train', family };
+      if (isHoldout) holdout.push(sample);
+      else train.push(sample);
+    }
+  });
+  return { train, holdout };
+}

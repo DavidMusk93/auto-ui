@@ -4554,5 +4554,55 @@
    "reason": "public_host"
   }
  ],
+ "linkLayout": [
+  {
+   "name": "inline_bullet",
+   "text": "- velox_stream MR：[https://code.byted.org/tide/stream_engine/merge_requests/3283](https://code.byted.org/tide/stream_engine/merge_requests/3283)",
+   "label": "inline",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "text_with_link"
+  },
+  {
+   "name": "inline_prose",
+   "text": "详见 https://example.com/status 与详细说明。",
+   "label": "inline",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "text_with_link"
+  },
+  {
+   "name": "standalone_md",
+   "text": "[查看 MR !3283](https://code.byted.org/x)",
+   "label": "standalone",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "link_only"
+  },
+  {
+   "name": "standalone_url",
+   "text": "https://example.com/docs",
+   "label": "standalone",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "link_only"
+  },
+  {
+   "name": "standalone_bullet",
+   "text": "- [https://example.com/docs](https://example.com/docs)",
+   "label": "standalone",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "link_only"
+  },
+  {
+   "name": "inline_colon",
+   "text": "文档：<https://docs.rs/tokio>",
+   "label": "inline",
+   "confidence": 0.96,
+   "margin": 0.92,
+   "reason": "text_with_link"
+  }
+ ],
  "sanitize": "red text\nline2\n\nline3"
 }

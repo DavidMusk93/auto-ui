@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const core = await import(pathToFileURL(join(root, 'dist', 'auto-ui-core.js')).href);
 const features = await import(pathToFileURL(join(root, 'dist', 'auto-ui-features.js')).href);
-const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, sanitizeAutoUiText } = core;
+const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, classifyLinkLayout, sanitizeAutoUiText } = core;
 const { extractAutoUiFeatures } = features;
 
 const samples = [
@@ -77,10 +77,23 @@ const links = linkSamples.map(([name, text]) => {
   const p = classifyLinkPermission(text);
   return { name, text, label: p.label, confidence: p.confidence, margin: p.margin, reason: p.reason };
 });
+const linkLayoutSamples = [
+  ['inline_bullet', '- velox_stream MR：[https://code.byted.org/tide/stream_engine/merge_requests/3283](https://code.byted.org/tide/stream_engine/merge_requests/3283)'],
+  ['inline_prose', '详见 https://example.com/status 与详细说明。'],
+  ['standalone_md', '[查看 MR !3283](https://code.byted.org/x)'],
+  ['standalone_url', 'https://example.com/docs'],
+  ['standalone_bullet', '- [https://example.com/docs](https://example.com/docs)'],
+  ['inline_colon', '文档：<https://docs.rs/tokio>'],
+];
+const linkLayout = linkLayoutSamples.map(([name, text]) => {
+  const p = classifyLinkLayout(text);
+  return { name, text, label: p.label, confidence: p.confidence, margin: p.margin, reason: p.reason };
+});
 const payload = {
   source: 'auto-ui',
   samples: golden,
   links,
+  linkLayout,
   sanitize: sanitizeAutoUiText(samples[samples.length - 1][1]),
 };
 writeFileSync(join(root, 'tests', 'golden.json'), JSON.stringify(payload, null, 1) + '\n');

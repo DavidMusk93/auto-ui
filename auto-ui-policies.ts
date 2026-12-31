@@ -6,7 +6,7 @@
 //   1. `classifyBlockByCode(text)` — 12-class UI block router
 //   2. `classifyLangByCode(text)`  — 11-class code-language detector
 
-import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel } from './auto-ui-features.js';
+import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel, AutoUiLinkLayoutLabel } from './auto-ui-features.js';
 
 export interface CodePolicyPrediction<L extends string> {
   label: L;
@@ -212,6 +212,29 @@ function isRestrictedHost(host: string): boolean {
     if (hostMatchesDomain(host, domain)) return true;
   }
   return false;
+}
+
+/**
+ * Pure-code two-class link layout policy (`AUTO_UI_LINK_LAYOUT_LABELS`):
+ *   inline      - surrounding text exists; render the button after the text on
+ *                 the same row (no line break)
+ *   standalone  - link-only line; render the button alone
+ */
+export function classifyLinkLayoutByCode(raw: string): CodePolicyPrediction<AutoUiLinkLayoutLabel> {
+  const s = String(raw || '').trim();
+  if (!s) return { label: 'standalone', confidence: 0.9, margin: 0.8, reason: 'empty_standalone' };
+  let rest = s;
+  // Remove Markdown links, autolinks and bare URLs, then check leftover prose.
+  rest = rest.replace(/\[[^\]]*\]\(\s*<?[^)]+>?\s*\)/g, ' ');
+  rest = rest.replace(/<[a-zA-Z][a-zA-Z0-9+.-]*:[^>\s]+>/g, ' ');
+  rest = rest.replace(/(?:^|[\s(<])(?:[a-zA-Z][a-zA-Z0-9+.-]*:\/\/|mailto:)[^\s)>,"']+/gi, ' ');
+  rest = rest.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ' ');
+  rest = rest.replace(/[\s:：,，;；、.。!！?？·•|]+/g, '');
+  const hasText = /[A-Za-z0-9\u3400-\u9fff]/.test(rest);
+  if (hasText) {
+    return { label: 'inline', confidence: 0.96, margin: 0.92, reason: 'text_with_link' };
+  }
+  return { label: 'standalone', confidence: 0.96, margin: 0.92, reason: 'link_only' };
 }
 
 /**

@@ -10,7 +10,7 @@ Markdown/code fallback on low confidence or invalid structure.
 
 Shared **Auto-UI** core for routing arbitrary Markdown/text blocks into lossless rich UI:
 a 113-feature extractor, text sanitizer, a 12-class block router, an 11-class
-code-language detector and a 2-class link-permission policy. One training
+code-language detector, a 2-class link-permission policy and a 2-class link-layout policy. One training
 pipeline and one model artifact, with TypeScript and Rust runtimes that share
 the same golden fixture.
 
@@ -41,6 +41,7 @@ raw text / Markdown block
 | Block (12) | `prose`, `table`, `code`, `diff`, `log`, `diagram`, `kv`, `checklist`, `callout`, `chart-data`, `json`, `trace-noise` |
 | Language (11) | `rust`, `js`, `py`, `c`, `go`, `sh`, `sql`, `tla`, `json`, `html`, `java` |
 | Link permission (2) | `public`, `restricted` (internal/code/private host → requires developer audience) |
+| Link layout (2) | `inline` (button after text on same row, no line break), `standalone` (button only) |
 
 ## Repository layout
 
@@ -120,3 +121,22 @@ cargo test --manifest-path rust/Cargo.toml
 
 See [TRAINING.md](TRAINING.md) for training your own Auto-UI model on a custom
 corpus or real feature rows.
+
+## UI correction feedback loop
+
+Every UI correction must become a durable Auto-UI regression row, not a one-off
+renderer patch:
+
+```bash
+npm run ui-correction -- --kind link_layout \
+  --input "- MR：[https://code.byted.org/x](https://code.byted.org/x)" \
+  --label inline --note "button follows text on the same row"
+npm run check
+```
+
+- Rows live in `train/data/ui-corrections.jsonl`; supported kinds are
+  `link_layout` and `link_permission` (policy labels above).
+- `npm run check` evaluates every row against the current pure-code policies,
+  generates holdout gates for link/layout corpora and fails on any miss.
+- Fix the policy/corpus in the same change; golden vectors cover the TS/Rust
+  contract.

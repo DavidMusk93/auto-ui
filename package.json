@@ -10,7 +10,8 @@
     "train": "npm run build && node train/train.mjs",
     "check": "npm run build && node train/train.mjs --check && node train/bench-policies.mjs --check",
     "pack-features": "node train/pack-features.mjs",
-    "golden": "npm run build && node train/make-golden.mjs"
+    "golden": "npm run build && node train/make-golden.mjs",
+    "ui-correction": "node train/record-ui-correction.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"

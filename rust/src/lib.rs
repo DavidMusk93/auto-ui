@@ -925,6 +925,7 @@ const LANG_LABELS: &[&str] = &[
     "rust", "js", "py", "c", "go", "sh", "sql", "tla", "json", "html", "java",
 ];
 const LINK_LABELS: &[&str] = &["public", "restricted"];
+const LINK_LAYOUT_LABELS: &[&str] = &["inline", "standalone"];
 
 pub fn classify_block(raw: &str) -> AutoUiPrediction {
     let prediction = policies::classify_block_by_code(raw);
@@ -955,6 +956,17 @@ pub fn classify_link_permission(raw: &str) -> LinkPrediction {
     }
 }
 
+/// Classify whether a link line places its button after text (`inline`) or alone (`standalone`).
+pub fn classify_link_layout(raw: &str) -> LinkPrediction {
+    let prediction = policies::classify_link_layout_by_code(raw);
+    LinkPrediction {
+        label: prediction.label.to_string(),
+        confidence: round4(prediction.confidence),
+        margin: round4(prediction.margin.clamp(0.0, 1.0)),
+        reason: prediction.reason,
+    }
+}
+
 pub fn model_info() -> Value {
     json!({
         "source": "auto-ui v3 pure-code heuristic policies (shared TS + Rust runtime)",
@@ -962,6 +974,7 @@ pub fn model_info() -> Value {
         "labels": BLOCK_LABELS,
         "langLabels": LANG_LABELS,
         "linkLabels": LINK_LABELS,
+        "linkLayoutLabels": LINK_LAYOUT_LABELS,
         "features": FEATURE_COUNT,
         "wordHashStart": WORD_HASH_START,
         "blockPolicyLoaded": true,
@@ -1243,7 +1256,19 @@ mod tests {
     struct GoldenFile {
         samples: Vec<GoldenSample>,
         links: Vec<GoldenLink>,
+        #[serde(rename = "linkLayout")]
+        link_layout: Vec<GoldenLinkLayout>,
         sanitize: String,
+    }
+
+    #[derive(Deserialize)]
+    struct GoldenLinkLayout {
+        name: String,
+        text: String,
+        label: String,
+        confidence: f32,
+        margin: f32,
+        reason: String,
     }
 
     #[derive(Deserialize)]
@@ -1363,7 +1388,42 @@ mod tests {
                 "link margin {}",
                 sample.name
             );
-            assert_eq!(prediction.reason, sample.reason, "link reason {}", sample.name);
+            assert_eq!(
+                prediction.reason, sample.reason,
+                "link reason {}",
+                sample.name
+            );
+        }
+    }
+
+    #[test]
+    fn link_layout_policy_matches_golden_vectors() {
+        let golden = golden();
+        assert!(golden.link_layout.len() >= 5);
+        for sample in &golden.link_layout {
+            let prediction = classify_link_layout(&sample.text);
+            assert_eq!(
+                prediction.label, sample.label,
+                "link layout {} ({})",
+                sample.name, sample.text
+            );
+            assert!(
+                (prediction.confidence - sample.confidence).abs() < 0.002,
+                "link layout confidence {}: {} vs {}",
+                sample.name,
+                prediction.confidence,
+                sample.confidence
+            );
+            assert!(
+                (prediction.margin - sample.margin).abs() < 0.002,
+                "link layout margin {}",
+                sample.name
+            );
+            assert_eq!(
+                prediction.reason, sample.reason,
+                "link layout reason {}",
+                sample.name
+            );
         }
     }
 

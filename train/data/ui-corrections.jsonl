@@ -1,0 +1,8 @@
+{"kind":"link_layout","input":"- velox_stream MR：[https://code.byted.org/tide/stream_engine/merge_requests/3283](https://code.byted.org/tide/stream_engine/merge_requests/3283)","label":"inline","note":"link button follows text on the same row, no line break"}
+{"kind":"link_layout","input":"详见 https://example.com/status 与详细说明。","label":"inline","note":"inline URL with surrounding prose"}
+{"kind":"link_layout","input":"[https://code.byted.org/tide/stream_engine/merge_requests/3282](https://code.byted.org/tide/stream_engine/merge_requests/3282)","label":"standalone","note":"link-only line renders button alone"}
+{"kind":"link_layout","input":"https://example.com/docs","label":"standalone","note":"bare URL only"}
+{"kind":"link_permission","input":"https://code.byted.org/tide/stream_engine/merge_requests/3283","label":"restricted","note":"internal code forge requires developer audience"}
+{"kind":"link_permission","input":"https://github.com/acme/repo/pull/12","label":"restricted","note":"code host with repository path"}
+{"kind":"link_permission","input":"https://grafana.corp/d/abc/overview","label":"restricted","note":"internal corp host"}
+{"kind":"link_permission","input":"https://example.com/docs/guide","label":"public","note":"public documentation link"}

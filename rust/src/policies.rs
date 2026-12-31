@@ -622,7 +622,11 @@ fn link_is_private_host(host: &str) -> bool {
             || ip.starts_with("::ffff:");
     }
     let parts: Vec<&str> = host.split('.').collect();
-    if parts.len() == 4 && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit())) {
+    if parts.len() == 4
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+    {
         let octets: Vec<u16> = parts.iter().filter_map(|p| p.parse::<u16>().ok()).collect();
         if octets.len() == 4 && octets.iter().all(|v| *v <= 255) {
             let (a, b) = (octets[0], octets[1]);
@@ -638,22 +642,13 @@ fn link_is_private_host(host: &str) -> bool {
     false
 }
 
-regex_static!(
-    LINK_MD_RE,
-    r"\]\(\s*<?([^)\s>]+)>?\s*\)"
-);
+regex_static!(LINK_MD_RE, r"\]\(\s*<?([^)\s>]+)>?\s*\)");
 regex_static!(
     LINK_SCHEME_RE,
     r#"(?:^|[\s(<])([a-zA-Z][a-zA-Z0-9+.-]*://[^\s)>,"']+)"#
 );
-regex_static!(
-    LINK_MAILTO_RE,
-    r#"(?:^|[\s(<])(mailto:[^\s)>,"']+)"#
-);
-regex_static!(
-    LINK_URI_SCHEME_RE,
-    r"^([a-zA-Z][a-zA-Z0-9+.-]*)://"
-);
+regex_static!(LINK_MAILTO_RE, r#"(?:^|[\s(<])(mailto:[^\s)>,"']+)"#);
+regex_static!(LINK_URI_SCHEME_RE, r"^([a-zA-Z][a-zA-Z0-9+.-]*)://");
 
 /// Pure-code two-class link permission policy: `public` vs `restricted`.
 pub fn classify_link_by_code(raw: &str) -> PolicyPrediction {
@@ -668,17 +663,27 @@ pub fn classify_link_by_code(raw: &str) -> PolicyPrediction {
     }
     let mut url = String::new();
     if let Some(caps) = LINK_MD_RE.captures(trimmed) {
-        url = caps.get(1).map(|m| m.as_str().to_string()).unwrap_or_default();
+        url = caps
+            .get(1)
+            .map(|m| m.as_str().to_string())
+            .unwrap_or_default();
     } else {
         if let Some(caps) = LINK_SCHEME_RE.captures(trimmed) {
             url = caps
                 .get(1)
-                .map(|m| m.as_str().trim_end_matches(['.', ',', ';', ':', '!', '?']).to_string())
+                .map(|m| {
+                    m.as_str()
+                        .trim_end_matches(['.', ',', ';', ':', '!', '?'])
+                        .to_string()
+                })
                 .unwrap_or_default();
         }
         if url.is_empty() {
             if let Some(caps) = LINK_MAILTO_RE.captures(trimmed) {
-                url = caps.get(1).map(|m| m.as_str().to_string()).unwrap_or_default();
+                url = caps
+                    .get(1)
+                    .map(|m| m.as_str().to_string())
+                    .unwrap_or_default();
             }
         }
     }
@@ -772,6 +777,50 @@ pub fn classify_link_by_code(raw: &str) -> PolicyPrediction {
         confidence: 0.96,
         margin: 0.92,
         reason: "public_host".to_string(),
+    }
+}
+
+regex_static!(LAYOUT_MD_LINK_RE, r"\[[^\]]*\]\(\s*<?[^)]+>?\s*\)");
+regex_static!(LAYOUT_AUTO_LINK_RE, r"<[a-zA-Z][a-zA-Z0-9+.-]*:[^>\s]+>");
+regex_static!(
+    LAYOUT_URL_RE,
+    r#"(?:^|[\s(<])(?:[a-zA-Z][a-zA-Z0-9+.-]*://|mailto:)[^\s)>,"']+"#
+);
+regex_static!(LAYOUT_BULLET_RE, r"^\s*(?:[-*+]|\d+[.)])\s+");
+
+/// Pure-code two-class link layout policy: `inline` (button after text on the
+/// same row) vs `standalone` (link-only line).
+pub fn classify_link_layout_by_code(raw: &str) -> PolicyPrediction {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return PolicyPrediction {
+            label: "standalone",
+            confidence: 0.9,
+            margin: 0.8,
+            reason: "empty_standalone".to_string(),
+        };
+    }
+    let mut rest = LAYOUT_MD_LINK_RE.replace_all(trimmed, " ").into_owned();
+    rest = LAYOUT_AUTO_LINK_RE.replace_all(&rest, " ").into_owned();
+    rest = LAYOUT_URL_RE.replace_all(&rest, " ").into_owned();
+    rest = LAYOUT_BULLET_RE.replace(&rest, " ").into_owned();
+    let has_text = rest
+        .chars()
+        .any(|ch| ch.is_ascii_alphanumeric() || ('\u{3400}'..='\u{9fff}').contains(&ch));
+    if has_text {
+        PolicyPrediction {
+            label: "inline",
+            confidence: 0.96,
+            margin: 0.92,
+            reason: "text_with_link".to_string(),
+        }
+    } else {
+        PolicyPrediction {
+            label: "standalone",
+            confidence: 0.96,
+            margin: 0.92,
+            reason: "link_only".to_string(),
+        }
     }
 }
 
