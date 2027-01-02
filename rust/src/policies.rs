@@ -879,7 +879,12 @@ pub fn concise_title_by_code(raw: &str, max_chars: usize) -> String {
             back -= 1;
         }
     }
-    chars.into_iter().take(cut).collect::<String>().trim().to_string()
+    chars
+        .into_iter()
+        .take(cut)
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 pub fn classify_link_by_code(raw: &str) -> PolicyPrediction {
