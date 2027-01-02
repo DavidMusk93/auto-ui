@@ -1650,6 +1650,15 @@ mod tests {
     }
 
     #[test]
+    fn concise_title_keeps_mixed_words_whole() {
+        let title = concise_title(
+            "已完成并上线到 d2：CF products 通知增强、失败自动 handoff、Kache 复用与回收；v23 迁移评估结论和方案见末尾，需要你确认后再动生产。",
+        );
+        assert!(title.contains("通知增强"), "{title}");
+        assert!(!title.ends_with('通'), "{title}");
+    }
+
+    #[test]
     fn nested_bold_bullet_groups_are_layered_sections() {
         let body = "- **mirror 实测**（node00:7540）：\n  - 超时返回 error，rows=0\n  - cancel-to-stop 764ms\n- **TLA 建模**：\n  - baseline pass\n  - 6 mutations fail";
         assert_eq!(classify_list_layout(body).label, "nested_sections");

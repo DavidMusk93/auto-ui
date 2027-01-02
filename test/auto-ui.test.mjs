@@ -186,6 +186,9 @@ test('concise title policy compresses long lead sentences and keeps headings', (
   assert.equal(conciseTitle('# 渲染修复验收'), '渲染修复验收');
   assert.equal(conciseTitle('**归因结论**'), '归因结论');
   assert.ok([...conciseTitle('评估结论：该函数适合做成 标准内置 UDF，不适合做成插件 UDF。')].length <= 24);
+  const mixed = conciseTitle('已完成并上线到 d2：CF products 通知增强、失败自动 handoff、Kache 复用与回收；v23 迁移评估结论和方案见末尾，需要你确认后再动生产。');
+  assert.ok(mixed.includes('通知增强'), mixed);
+  assert.ok(!mixed.endsWith('通'), mixed);
 });
 
 

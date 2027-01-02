@@ -814,23 +814,72 @@ pub fn concise_title_by_code(raw: &str, max_chars: usize) -> String {
     if pick.is_empty() {
         pick = line.trim().to_string();
     }
-    let has_cjk = pick
-        .chars()
-        .any(|ch| ('\u{3400}'..='\u{9fff}').contains(&ch));
-    let limit = if has_cjk { max_chars } else { max_chars * 2 };
+    // Width-aware cap: 24 CJK chars or 48 ASCII columns. Mixed CJK/ASCII
+    // titles use the same display budget instead of cutting every 24
+    // characters mid-word, and an ASCII word is never split in half.
+    let char_width = |ch: char| -> usize {
+        if ('\u{3040}'..='\u{30ff}').contains(&ch)
+            || ('\u{3400}'..='\u{9fff}').contains(&ch)
+            || ('\u{f900}'..='\u{faff}').contains(&ch)
+        {
+            2
+        } else {
+            1
+        }
+    };
+    let max_width = max_chars * 2;
     let chars: Vec<char> = pick.chars().collect();
-    if chars.len() <= limit {
+    let mut width = 0usize;
+    let mut cut = 0usize;
+    while cut < chars.len() {
+        let w = char_width(chars[cut]);
+        if width + w > max_width {
+            break;
+        }
+        width += w;
+        cut += 1;
+    }
+    if cut >= chars.len() {
         return pick;
     }
-    let head: String = chars.into_iter().take(limit).collect();
-    if !has_cjk {
-        if let Some(space) = head.rfind(' ') {
-            if space >= limit / 2 {
-                return head[..space].trim().to_string();
-            }
+    let is_word = |ch: char| ch.is_ascii_alphanumeric() || ch == '_';
+    if cut > 0 && is_word(chars[cut]) && is_word(chars[cut - 1]) {
+        let mut back = cut - 1;
+        while back > 0 && is_word(chars[back - 1]) {
+            back -= 1;
+        }
+        if back > 0 {
+            cut = back;
         }
     }
-    head.trim().to_string()
+    let min_back = cut.saturating_sub(16).max(1);
+    let mut separated = false;
+    let mut back = cut.saturating_sub(1);
+    loop {
+        if matches!(chars[back], '、' | '，' | ',' | '；' | ';' | '：' | ':') {
+            cut = back;
+            separated = true;
+            break;
+        }
+        if back <= min_back {
+            break;
+        }
+        back -= 1;
+    }
+    if !separated {
+        let mut back = cut.saturating_sub(1);
+        loop {
+            if chars[back].is_whitespace() {
+                cut = back;
+                break;
+            }
+            if back <= min_back {
+                break;
+            }
+            back -= 1;
+        }
+    }
+    chars.into_iter().take(cut).collect::<String>().trim().to_string()
 }
 
 pub fn classify_link_by_code(raw: &str) -> PolicyPrediction {

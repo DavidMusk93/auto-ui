@@ -165,16 +165,43 @@ export function conciseTitleByCode(raw: string, maxChars = 24): string {
     || clauses[0]
     || line;
   pick = pick.replace(/[:：]\s*$/, '').trim();
-  const hasCjk = /[\u3400-\u9fff]/.test(pick);
-  const limit = hasCjk ? maxChars : maxChars * 2;
+  // Width-aware cap: 24 CJK chars or 48 ASCII columns. Mixed CJK/ASCII
+  // titles use the same display budget instead of cutting every 24 characters
+  // mid-word, and an ASCII word is never split in half.
+  const charWidth = (ch: string) => /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(ch) ? 2 : 1;
+  const maxWidth = maxChars * 2;
   const chars = [...pick];
-  if (chars.length <= limit) return pick;
-  const head = chars.slice(0, limit).join('');
-  if (!hasCjk) {
-    const lastSpace = head.lastIndexOf(' ');
-    if (lastSpace >= Math.floor(limit * 0.5)) return head.slice(0, lastSpace).trim();
+  let width = 0;
+  let cut = 0;
+  for (; cut < chars.length; cut++) {
+    const w = charWidth(chars[cut]);
+    if (width + w > maxWidth) break;
+    width += w;
   }
-  return head.trim();
+  if (cut >= chars.length) return pick;
+  if (cut > 0 && /[A-Za-z0-9_]/.test(chars[cut]) && /[A-Za-z0-9_]/.test(chars[cut - 1])) {
+    let back = cut - 1;
+    while (back > 0 && /[A-Za-z0-9_]/.test(chars[back - 1])) back -= 1;
+    if (back > 0) cut = back;
+  }
+  const majorFloor = Math.max(1, cut - 16);
+  let separated = false;
+  for (let back = cut - 1; back >= majorFloor; back--) {
+    if (/[、，,；;：:]/.test(chars[back])) {
+      cut = back;
+      separated = true;
+      break;
+    }
+  }
+  if (!separated) {
+    for (let back = cut - 1; back >= majorFloor; back--) {
+      if (/\s/.test(chars[back])) {
+        cut = back;
+        break;
+      }
+    }
+  }
+  return chars.slice(0, cut).join('').trim();
 }
 
 /**
