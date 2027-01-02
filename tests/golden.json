@@ -4754,7 +4754,7 @@
    "label": "risk",
    "confidence": 0.99,
    "margin": 1,
-   "reason": "presentation_risk_score=24_runner=0"
+   "reason": "presentation_risk_score=18_runner=0"
   },
   {
    "name": "presentation_benefit",
@@ -4784,9 +4784,9 @@
    "name": "presentation_action",
    "text": "下一步\n- 请确认是否回滚\n- 跟进剩余待办与后续行动",
    "label": "action",
-   "confidence": 0.9581,
-   "margin": 0.8125,
-   "reason": "presentation_action_score=16_runner=3"
+   "confidence": 0.99,
+   "margin": 1,
+   "reason": "presentation_action_score=16_runner=0"
   },
   {
    "name": "presentation_detail",
