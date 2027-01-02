@@ -6,7 +6,7 @@
 //   1. `classifyBlockByCode(text)` — 12-class UI block router
 //   2. `classifyLangByCode(text)`  — 11-class code-language detector
 
-import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel, AutoUiLinkLayoutLabel, AutoUiProgressStage, AutoUiTableLayout, AutoUiListLayout } from './auto-ui-features.js';
+import type { AutoUiLabel, AutoUiCodeLang, AutoUiLinkLabel, AutoUiLinkLayoutLabel, AutoUiProgressStage, AutoUiTableLayout, AutoUiListLayout, AutoUiPresentationLabel } from './auto-ui-features.js';
 
 export interface CodePolicyPrediction<L extends string> {
   label: L;
@@ -520,4 +520,70 @@ export function classifyListLayoutByCode(raw: string): CodePolicyPrediction<Auto
     return { label: 'nested_sections', confidence: 0.96, margin: 0.9, reason: `nested_groups=${groups}_children=${nestedChildren}` };
   }
   return { label: 'flat_list', confidence: 0.94, margin: 0.84, reason: `groups=${groups}_children=${nestedChildren}` };
+}
+
+
+const PRESENTATION_CUES: Record<AutoUiPresentationLabel, string[]> = {
+  risk: ['严重', '风险', '阻塞', '阻断', '回滚', '告警', '事故', '故障', '紧急', '致命', '不可用', '需立即', 'critical', 'blocker', 'blocked', 'rollback', 'incident', 'outage', 'urgent', 'fatal', 'risk', 'warning'],
+  action: ['下一步', '行动', '待办', '需要你', '请确认', '请 review', '请review', '待处理', '待补充', '待观测', '剩余', '后续', '跟进', 'todo', 'next step', 'action item', 'action', 'remaining', 'follow up', 'follow-up', 'please'],
+  verification: ['验证', '校验', '测试', '回读', '验收', '回归', '单测', 'lint', 'ctest', 'pytest', 'cargo test', 'passed', '通过', 'verify', 'validation', 'readback', 'smoke', 'e2e'],
+  benefit: ['收益', '提升', '降低', '下降', '优化', '更快', '节省', '减少', '改善', '优势', 'benefit', 'improved', 'faster', 'reduced', 'saved', 'gain', 'win'],
+  metric: ['指标', '统计', '占比', '吞吐', '延迟', '内存', 'qps', 'p99', 'rows', 'ms', '%', 'metric', 'throughput', 'latency', 'count', 'table'],
+  lead: ['结论', '摘要', '总结', '概述', '结果', '已完成', '完成', 'summary', 'conclusion', 'overview', 'result', 'completed', 'done'],
+  detail: ['详情', '背景', '说明', '参考', '证据', '变更', '历史', '记录', '文档', '规范', '契约', 'detail', 'background', 'note', 'reference', 'changelog', 'history', 'evidence', 'docs', 'readme'],
+};
+
+const PRESENTATION_ORDER: AutoUiPresentationLabel[] = ['risk', 'action', 'verification', 'benefit', 'metric', 'lead', 'detail'];
+const PRESENTATION_WEIGHTS: Record<AutoUiPresentationLabel, number> = {
+  risk: 3, action: 2, verification: 2, benefit: 2, metric: 1, lead: 1, detail: 1,
+};
+const PRESENTATION_RISK_NEGATIONS = ['无风险', '无告警', '无异常', '无错误', '不会阻塞', 'no risk', 'no warning', 'no error', 'no errors', 'not blocked'];
+
+function countPresentationCues(text: string, cues: string[]): number {
+  let hits = 0;
+  for (const cue of cues) {
+    if (text.includes(cue)) hits += 1;
+  }
+  return hits;
+}
+
+/**
+ * Pure-code adaptive presentation policy. Maps a section (heading + body) to
+ * one of seven presentation roles with cue-weighted scoring; renderers map
+ * roles to hierarchy, semantic colors, collapsible detail and action affordances.
+ */
+export function classifyPresentationByCode(raw: string): CodePolicyPrediction<AutoUiPresentationLabel> {
+  let text = String(raw ?? '').replace(/\r\n?/g, '\n').toLowerCase().trim();
+  if (!text) return { label: 'detail', confidence: 0.8, margin: 0.5, reason: 'empty' };
+  for (const negation of PRESENTATION_RISK_NEGATIONS) {
+    text = text.split(negation).join(' ');
+  }
+  const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
+  const heading = lines[0] || '';
+  const body = lines.slice(1).join('\n');
+  let best: AutoUiPresentationLabel = 'detail';
+  let bestScore = 0;
+  let secondScore = 0;
+  for (const label of PRESENTATION_ORDER) {
+    const cues = PRESENTATION_CUES[label];
+    const score = (countPresentationCues(heading, cues) * 2 + countPresentationCues(body, cues)) * PRESENTATION_WEIGHTS[label];
+    if (score > bestScore) {
+      secondScore = bestScore;
+      bestScore = score;
+      best = label;
+    } else if (score > secondScore) {
+      secondScore = score;
+    }
+  }
+  if (bestScore === 0) {
+    return { label: 'detail', confidence: 0.88, margin: 0.7, reason: 'detail_default' };
+  }
+  const marginRaw = bestScore > 0 ? (bestScore - secondScore) / bestScore : 0;
+  const confidence = Math.round(Math.min(0.99, 0.82 + 0.17 * marginRaw) * 10000) / 10000;
+  return {
+    label: best,
+    confidence,
+    margin: Math.round(marginRaw * 10000) / 10000,
+    reason: `presentation_${best}_score=${bestScore}_runner=${secondScore}`,
+  };
 }

@@ -37,17 +37,18 @@ raw text / Markdown block
 
 ## Labels
 
-| Model | Labels |
-| --- | --- |
-| Block (12) | `prose`, `table`, `code`, `diff`, `log`, `diagram`, `kv`, `checklist`, `callout`, `chart-data`, `json`, `trace-noise` |
-| Language (11) | `rust`, `js`, `py`, `c`, `go`, `sh`, `sql`, `tla`, `json`, `html`, `java` |
-| Link permission (2) | `public`, `restricted` (internal/code/private host → requires developer audience) |
-| Link layout (2) | `inline_compact` (text + button adjacent on same row, auto widths, tight 2px gap, no line break), `standalone` (button only) |
-| Title policy | concise header title (<=24 CJK / 48 ASCII chars) from heading/bold/lead clause |
-| Summary policy | prose-only summary; skips headings, fences, tables, lists, blockquotes and link-only lines |
-| Progress stage (4) | `research`, `modify`, `verify`, `other` from full `tool · detail` |
-| Table layout (4) | `kv_rows` (2-col with in-grid header), `native_table` (3-4 cols), `row_cards` (5+ cols), `fallback_markdown` |
-| List layout (2) | `nested_sections` (bold bullet groups with child bullets become layered section cards), `flat_list` |
+| Model                 | Labels                                                                                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Block (12)            | `prose`, `table`, `code`, `diff`, `log`, `diagram`, `kv`, `checklist`, `callout`, `chart-data`, `json`, `trace-noise`                                                                                                                |
+| Language (11)         | `rust`, `js`, `py`, `c`, `go`, `sh`, `sql`, `tla`, `json`, `html`, `java`                                                                                                                                                            |
+| Link permission (2)   | `public`, `restricted` (internal/code/private host → requires developer audience)                                                                                                                                                    |
+| Link layout (2)       | `inline_compact` (text + button adjacent on same row, auto widths, tight 2px gap, no line break), `standalone` (button only)                                                                                                         |
+| Title policy          | concise header title (<=24 CJK / 48 ASCII chars) from heading/bold/lead clause                                                                                                                                                       |
+| Summary policy        | prose-only summary; skips headings, fences, tables, lists, blockquotes and link-only lines                                                                                                                                           |
+| Progress stage (4)    | `research`, `modify`, `verify`, `other` from full `tool · detail`                                                                                                                                                                    |
+| Table layout (4)      | `kv_rows` (2-col with in-grid header), `native_table` (3-4 cols), `row_cards` (5+ cols), `fallback_markdown`                                                                                                                         |
+| List layout (2)       | `nested_sections` (bold bullet groups with child bullets become layered section cards), `flat_list`                                                                                                                                  |
+| Presentation role (7) | `lead` (hero result), `risk` (critical/warning alert), `benefit` (positive outcome), `metric` (numbers/tables), `verification` (tests/readback evidence), `action` (next steps/request), `detail` (collapsible background/reference) |
 
 ## Repository layout
 
@@ -141,7 +142,7 @@ npm run check
 ```
 
 - Rows live in `train/data/ui-corrections.jsonl`; supported kinds are
-  `link_layout` and `link_permission` (policy labels above).
+  `link_layout`, `link_permission`, `progress_stage`, `table_layout`, `list_layout` and `presentation` (policy labels above).
 - `npm run check` evaluates every row against the current pure-code policies,
   generates holdout gates for link/layout corpora and fails on any miss.
 - Fix the policy/corpus in the same change; golden vectors cover the TS/Rust

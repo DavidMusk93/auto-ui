@@ -22,10 +22,11 @@ const allowed = {
   link_permission: ['public', 'restricted'],
   progress_stage: ['research', 'modify', 'verify', 'other'],
   table_layout: ['kv_rows', 'native_table', 'row_cards', 'fallback_markdown'],
+  presentation: ['lead', 'risk', 'benefit', 'metric', 'verification', 'action', 'detail'],
 };
 // title_policy labels are free-form expected concise titles (<=24 CJK chars).
 if ((!allowed[kind] && kind !== 'title_policy') || !input || !label || (allowed[kind] && !allowed[kind].includes(label))) {
-  console.error('usage: record-ui-correction.mjs --kind link_layout|link_permission|title_policy|progress_stage|table_layout --input TEXT --label LABEL [--note TEXT]');
+  console.error('usage: record-ui-correction.mjs --kind link_layout|link_permission|title_policy|progress_stage|table_layout|presentation --input TEXT --label LABEL [--note TEXT]');
   process.exit(2);
 }
 const file = join(root, 'train', 'data', 'ui-corrections.jsonl');

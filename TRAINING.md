@@ -60,7 +60,7 @@ written to the output.
   `node train/train.mjs --real path/to/features.jsonl[.gz]`.
 - Synthetic corpus generators live in `train/corpus.mjs`. Add families or
   vocabulary there when your product has new surface patterns.
-- UI corrections (permission, layout, title, progress stage, table layout, tone) are regression data too: append to
+- UI corrections (permission, layout, title, progress stage, table layout, list layout, presentation role, tone) are regression data too: append to
   `train/data/ui-corrections.jsonl` (`npm run ui-correction -- --kind ...`),
   update the pure-code policy/corpus, and run `npm run check` + golden sync.
 - To add a **new block label**, update `AUTO_UI_LABELS` in
@@ -83,12 +83,12 @@ node train/train.mjs --check               # assert committed artifacts reproduc
 
 Quality gates in `train/train.mjs`:
 
-| Gate | Meaning |
-| --- | --- |
-| `blockSynthAccuracy` / `macroF1` | unseen synthetic layout families |
-| `blockRealAccuracy` / `macroF1` | held-out real feature rows |
-| `langSynthAccuracy` / `langRealAccuracy` | code-language detector |
-| model byte caps | keep browser payload tiny (block 260 KiB, lang 160 KiB) |
+| Gate                                     | Meaning                                                 |
+| ---------------------------------------- | ------------------------------------------------------- |
+| `blockSynthAccuracy` / `macroF1`         | unseen synthetic layout families                        |
+| `blockRealAccuracy` / `macroF1`          | held-out real feature rows                              |
+| `langSynthAccuracy` / `langRealAccuracy` | code-language detector                                  |
+| model byte caps                          | keep browser payload tiny (block 260 KiB, lang 160 KiB) |
 
 `train/metrics.json` records per-class precision/recall/F1, log-loss, ECE,
 node counts, model hashes and temperatures. Models are deterministic for a

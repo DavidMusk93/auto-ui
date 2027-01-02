@@ -436,3 +436,7 @@ export type AutoUiTableLayout = (typeof AUTO_UI_TABLE_LAYOUT_LABELS)[number];
 /** List layout classes: nested bold bullet groups should become layered sections. */
 export const AUTO_UI_LIST_LAYOUT_LABELS = ['nested_sections', 'flat_list'] as const;
 export type AutoUiListLayout = (typeof AUTO_UI_LIST_LAYOUT_LABELS)[number];
+
+/** Adaptive card-section presentation roles: hierarchy, color semantics and interaction affordance. */
+export const AUTO_UI_PRESENTATION_LABELS = ['lead', 'risk', 'benefit', 'metric', 'verification', 'action', 'detail'] as const;
+export type AutoUiPresentationLabel = (typeof AUTO_UI_PRESENTATION_LABELS)[number];

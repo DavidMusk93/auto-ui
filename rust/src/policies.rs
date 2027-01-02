@@ -1454,3 +1454,235 @@ pub fn classify_list_layout_by_code(raw: &str) -> PolicyPrediction {
         }
     }
 }
+
+const PRESENTATION_RISK_CUES: &[&str] = &[
+    "严重",
+    "风险",
+    "阻塞",
+    "阻断",
+    "回滚",
+    "告警",
+    "事故",
+    "故障",
+    "紧急",
+    "致命",
+    "不可用",
+    "需立即",
+    "critical",
+    "blocker",
+    "blocked",
+    "rollback",
+    "incident",
+    "outage",
+    "urgent",
+    "fatal",
+    "risk",
+    "warning",
+];
+const PRESENTATION_ACTION_CUES: &[&str] = &[
+    "下一步",
+    "行动",
+    "待办",
+    "需要你",
+    "请确认",
+    "请 review",
+    "请review",
+    "待处理",
+    "待补充",
+    "待观测",
+    "剩余",
+    "后续",
+    "跟进",
+    "todo",
+    "next step",
+    "action item",
+    "action",
+    "remaining",
+    "follow up",
+    "follow-up",
+    "please",
+];
+const PRESENTATION_VERIFICATION_CUES: &[&str] = &[
+    "验证",
+    "校验",
+    "测试",
+    "回读",
+    "验收",
+    "回归",
+    "单测",
+    "lint",
+    "ctest",
+    "pytest",
+    "cargo test",
+    "passed",
+    "通过",
+    "verify",
+    "validation",
+    "readback",
+    "smoke",
+    "e2e",
+];
+const PRESENTATION_BENEFIT_CUES: &[&str] = &[
+    "收益", "提升", "降低", "下降", "优化", "更快", "节省", "减少", "改善", "优势", "benefit",
+    "improved", "faster", "reduced", "saved", "gain", "win",
+];
+const PRESENTATION_METRIC_CUES: &[&str] = &[
+    "指标",
+    "统计",
+    "占比",
+    "吞吐",
+    "延迟",
+    "内存",
+    "qps",
+    "p99",
+    "rows",
+    "ms",
+    "%",
+    "metric",
+    "throughput",
+    "latency",
+    "count",
+    "table",
+];
+const PRESENTATION_LEAD_CUES: &[&str] = &[
+    "结论",
+    "摘要",
+    "总结",
+    "概述",
+    "结果",
+    "已完成",
+    "完成",
+    "summary",
+    "conclusion",
+    "overview",
+    "result",
+    "completed",
+    "done",
+];
+const PRESENTATION_DETAIL_CUES: &[&str] = &[
+    "详情",
+    "背景",
+    "说明",
+    "参考",
+    "证据",
+    "变更",
+    "历史",
+    "记录",
+    "文档",
+    "规范",
+    "契约",
+    "detail",
+    "background",
+    "note",
+    "reference",
+    "changelog",
+    "history",
+    "evidence",
+    "docs",
+    "readme",
+];
+const PRESENTATION_RISK_NEGATIONS: &[&str] = &[
+    "无风险",
+    "无告警",
+    "无异常",
+    "无错误",
+    "不会阻塞",
+    "no risk",
+    "no warning",
+    "no error",
+    "no errors",
+    "not blocked",
+];
+const PRESENTATION_ORDER: &[&str] = &[
+    "risk",
+    "action",
+    "verification",
+    "benefit",
+    "metric",
+    "lead",
+    "detail",
+];
+
+fn presentation_cues(label: &str) -> &'static [&'static str] {
+    match label {
+        "risk" => PRESENTATION_RISK_CUES,
+        "action" => PRESENTATION_ACTION_CUES,
+        "verification" => PRESENTATION_VERIFICATION_CUES,
+        "benefit" => PRESENTATION_BENEFIT_CUES,
+        "metric" => PRESENTATION_METRIC_CUES,
+        "lead" => PRESENTATION_LEAD_CUES,
+        _ => PRESENTATION_DETAIL_CUES,
+    }
+}
+
+fn presentation_weight(label: &str) -> usize {
+    match label {
+        "risk" => 3,
+        "action" | "verification" | "benefit" => 2,
+        _ => 1,
+    }
+}
+
+fn count_presentation_cues(text: &str, cues: &[&str]) -> usize {
+    cues.iter().filter(|cue| text.contains(**cue)).count()
+}
+
+/// Pure-code adaptive presentation policy: maps a section (heading + body) to
+/// one of seven presentation roles using cue-weighted scoring. Renderers map
+/// roles to hierarchy, semantic colors, collapsible detail and action affordances.
+pub fn classify_presentation_by_code(raw: &str) -> PolicyPrediction {
+    let normalized = raw.replace("\r\n", "\n").replace('\r', "\n").to_lowercase();
+    let trimmed = normalized.trim();
+    if trimmed.is_empty() {
+        return PolicyPrediction {
+            label: "detail",
+            confidence: 0.8,
+            margin: 0.5,
+            reason: "empty".to_string(),
+        };
+    }
+    let mut text = trimmed.to_string();
+    for negation in PRESENTATION_RISK_NEGATIONS {
+        text = text.replace(negation, " ");
+    }
+    let lines: Vec<&str> = text
+        .split('\n')
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect();
+    let heading = lines.first().copied().unwrap_or("");
+    let body = lines.iter().skip(1).copied().collect::<Vec<_>>().join("\n");
+    let mut best = "detail";
+    let mut best_score = 0usize;
+    let mut second_score = 0usize;
+    for label in PRESENTATION_ORDER {
+        let cues = presentation_cues(label);
+        let score = (count_presentation_cues(heading, cues) * 2
+            + count_presentation_cues(&body, cues))
+            * presentation_weight(label);
+        if score > best_score {
+            second_score = best_score;
+            best_score = score;
+            best = label;
+        } else if score > second_score {
+            second_score = score;
+        }
+    }
+    if best_score == 0 {
+        return PolicyPrediction {
+            label: "detail",
+            confidence: 0.88,
+            margin: 0.7,
+            reason: "detail_default".to_string(),
+        };
+    }
+    let margin_raw = (best_score - second_score) as f64 / best_score as f64;
+    let confidence = round4((0.82 + 0.17 * margin_raw).min(0.99));
+    let margin = round4(margin_raw);
+    PolicyPrediction {
+        label: best,
+        confidence,
+        margin,
+        reason: format!("presentation_{best}_score={best_score}_runner={second_score}"),
+    }
+}

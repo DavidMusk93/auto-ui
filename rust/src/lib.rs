@@ -929,6 +929,15 @@ const LINK_LAYOUT_LABELS: &[&str] = &["inline_compact", "standalone"];
 const PROGRESS_STAGE_LABELS: &[&str] = &["research", "modify", "verify", "other"];
 const TABLE_LAYOUT_LABELS: &[&str] = &["kv_rows", "native_table", "row_cards", "fallback_markdown"];
 const LIST_LAYOUT_LABELS: &[&str] = &["nested_sections", "flat_list"];
+const PRESENTATION_LABELS: &[&str] = &[
+    "lead",
+    "risk",
+    "benefit",
+    "metric",
+    "verification",
+    "action",
+    "detail",
+];
 
 pub fn classify_block(raw: &str) -> AutoUiPrediction {
     let prediction = policies::classify_block_by_code(raw);
@@ -981,6 +990,17 @@ pub fn classify_progress_stage(raw: &str) -> LinkPrediction {
     }
 }
 
+/// Classify a section/card into an adaptive presentation role.
+pub fn classify_presentation(raw: &str) -> LinkPrediction {
+    let prediction = policies::classify_presentation_by_code(raw);
+    LinkPrediction {
+        label: prediction.label.to_string(),
+        confidence: round4(prediction.confidence),
+        margin: round4(prediction.margin.clamp(0.0, 1.0)),
+        reason: prediction.reason,
+    }
+}
+
 /// Concise header title (<=24 CJK / 48 ASCII chars) from Markdown lead text.
 pub fn concise_title(raw: &str) -> String {
     policies::concise_title_by_code(raw, 24)
@@ -1024,6 +1044,7 @@ pub fn model_info() -> Value {
         "progressStageLabels": PROGRESS_STAGE_LABELS,
         "tableLayoutLabels": TABLE_LAYOUT_LABELS,
         "listLayoutLabels": LIST_LAYOUT_LABELS,
+        "presentationLabels": PRESENTATION_LABELS,
         "features": FEATURE_COUNT,
         "wordHashStart": WORD_HASH_START,
         "blockPolicyLoaded": true,
@@ -1312,6 +1333,8 @@ mod tests {
         progress_stages: Vec<GoldenProgressStage>,
         #[serde(rename = "tableLayout")]
         table_layout: Vec<GoldenProgressStage>,
+        #[serde(default)]
+        presentation: Vec<GoldenProgressStage>,
         sanitize: String,
     }
 
@@ -1561,6 +1584,66 @@ mod tests {
             assert_eq!(
                 prediction.reason, sample.reason,
                 "table layout reason {}",
+                sample.name
+            );
+        }
+    }
+
+    #[test]
+    fn presentation_policy_separates_adaptive_roles() {
+        let samples = [
+            ("lead", "结论\n已完成核心改动，摘要与交付结果如下。"),
+            (
+                "risk",
+                "风险与回滚\n严重：旧队列阻塞导致写入失败，需立即回滚。",
+            ),
+            ("benefit", "收益\n延迟下降 35%，吞吐提升 20%，收益明显。"),
+            ("metric", "指标\n| 项 | 值 |\n| --- | --- |\n| p99 | 12% |"),
+            (
+                "verification",
+                "验证\n- cargo test 13/13 passed\n- readback 校验通过",
+            ),
+            (
+                "action",
+                "下一步\n- 请确认是否回滚\n- 跟进剩余待办与后续行动",
+            ),
+            ("detail", "详情\n背景说明与参考文档，变更历史记录如下。"),
+            ("detail", ""),
+        ];
+        for (expected, text) in samples {
+            let prediction = classify_presentation(text);
+            assert_eq!(prediction.label, expected, "presentation for {text:?}");
+            assert!(prediction.confidence >= 0.8);
+            assert!(prediction.margin >= 0.0);
+        }
+    }
+
+    #[test]
+    fn presentation_policy_matches_golden_vectors() {
+        let golden = golden();
+        assert!(golden.presentation.len() >= 5);
+        for sample in &golden.presentation {
+            let prediction = classify_presentation(&sample.text);
+            assert_eq!(
+                prediction.label, sample.label,
+                "presentation {} ({})",
+                sample.name, sample.text
+            );
+            assert!(
+                (prediction.confidence - sample.confidence).abs() < 0.002,
+                "presentation confidence {}: {} vs {}",
+                sample.name,
+                prediction.confidence,
+                sample.confidence
+            );
+            assert!(
+                (prediction.margin - sample.margin).abs() < 0.002,
+                "presentation margin {}",
+                sample.name
+            );
+            assert_eq!(
+                prediction.reason, sample.reason,
+                "presentation reason {}",
                 sample.name
             );
         }

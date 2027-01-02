@@ -1034,3 +1034,74 @@ export function generateTableLayoutCorpus({ seed = 20261230, trainPerFamily = 12
   });
   return { train, holdout };
 }
+
+
+/* ---------------------- presentation role corpus ---------------------- */
+
+export const PRESENTATION_LABELS = ['lead', 'risk', 'benefit', 'metric', 'verification', 'action', 'detail'];
+
+export function generatePresentationCorpus({ seed = 20261231, trainPerFamily = 12, holdoutPerFamily = 8 } = {}) {
+  const train = [];
+  const holdout = [];
+  const families = 4;
+  const templates = {
+    lead: [
+      ['结论', '已完成核心改动，摘要与交付结果如下。'],
+      ['Summary', 'Completed the upgrade; the overall result is ready.'],
+      ['概述', '本次结果已完成验证后的交付说明。'],
+      ['Conclusion', 'The conclusion is ready; completed the main delivery.'],
+    ],
+    risk: [
+      ['风险与回滚', '严重：旧队列阻塞导致写入失败，需立即回滚。'],
+      ['Critical issue', 'Blocker: writer outage requires urgent rollback; warning on queue.'],
+      ['告警', '集群告警触发事故处理，故障仍需紧急跟进。'],
+      ['Risk', 'warning: blocked path is critical for release.'],
+    ],
+    benefit: [
+      ['收益', '延迟下降 35%，吞吐提升 20%，收益明显。'],
+      ['Benefit', 'latency reduced and throughput improved; faster win saved cost.'],
+      ['优化', '内存占用降低，查询更快，整体性能改善。'],
+      ['Gain', 'cost reduced; faster throughput gain.'],
+    ],
+    metric: [
+      ['指标', '| 项 | 值 |\n| --- | --- |\n| p99 | 12% |\n| qps | 2400 |'],
+      ['Metrics', 'p99 latency 12% lower, throughput count 2400 rows.'],
+      ['统计', '占比 82%，内存与延迟指标如下。'],
+      ['Table', '| metric | value |\n| --- | --- |\n| rows | 100 |'],
+    ],
+    verification: [
+      ['验证', '- cargo test 13/13 passed\n- readback 校验通过'],
+      ['Verification', 'validation passed; lint and smoke test passed.'],
+      ['测试结果', '单测回归通过，验收校验完成。'],
+      ['Validation', 'ctest 12/12 passed; readback verify passed.'],
+    ],
+    action: [
+      ['下一步', '- 请确认是否回滚\n- 跟进剩余待办与后续行动'],
+      ['Next steps', 'please confirm the action item; todo remaining follow up.'],
+      ['待办', '需要你确认待处理事项，并跟进后续补充。'],
+      ['Action', 'next step: please review remaining action.'],
+    ],
+    detail: [
+      ['详情', '背景说明与参考文档，变更历史记录如下。'],
+      ['Details', 'background note and reference docs; changelog evidence.'],
+      ['文档', '更新 README 文档与规范契约，记录历史证据。'],
+      ['Reference', 'detail background docs evidence history.'],
+    ],
+  };
+  PRESENTATION_LABELS.forEach((label, li) => {
+    const trainTotal = trainPerFamily * families;
+    const holdoutTotal = holdoutPerFamily * families;
+    for (let i = 0; i < trainTotal + holdoutTotal; i++) {
+      const isHoldout = i >= trainTotal;
+      const family = isHoldout ? (i - trainTotal) % families : i % families;
+      const rng = makeRng((seed + li * 100003 + i * 7919 + family * 104729) >>> 0);
+      const [heading, body] = templates[label][family];
+      const suffix = isHoldout ? rng.pick(['复核', '补充', '记录', '说明']) : '';
+      const text = `${heading}${suffix}\n${body}`;
+      const sample = { label, text, split: isHoldout ? 'holdout' : 'train', family };
+      if (isHoldout) holdout.push(sample);
+      else train.push(sample);
+    }
+  });
+  return { train, holdout };
+}

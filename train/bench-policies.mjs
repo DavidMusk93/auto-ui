@@ -65,11 +65,13 @@ const langHoldout = corpus.generateLangCorpus({ seed: 20261227, trainPerFamily: 
 const linkHoldout = corpus.generateLinkCorpus({ seed: 20261228, trainPerFamily: 12, holdoutPerFamily: 10 }).holdout;
 const linkLayoutHoldout = corpus.generateLinkLayoutCorpus({ seed: 20261229, trainPerFamily: 16, holdoutPerFamily: 12 }).holdout;
 const tableLayoutHoldout = corpus.generateTableLayoutCorpus({ seed: 20261230, trainPerFamily: 12, holdoutPerFamily: 8 }).holdout;
+const presentationHoldout = corpus.generatePresentationCorpus({ seed: 20261231, trainPerFamily: 12, holdoutPerFamily: 8 }).holdout;
 const block = evaluate('auto-ui-block', blockHoldout, (text) => core.classifyAutoUiBlock(text).label);
 const lang = evaluate('auto-ui-lang', langHoldout, (text) => core.classifyCodeLanguage(text).lang);
 const link = evaluate('auto-ui-link', linkHoldout, (text) => core.classifyLinkPermission(text).label);
 const linkLayout = evaluate('auto-ui-link-layout', linkLayoutHoldout, (text) => core.classifyLinkLayout(text).label);
 const tableLayout = evaluate('auto-ui-table-layout', tableLayoutHoldout, (text) => core.classifyTableLayout(text).label);
+const presentation = evaluate('auto-ui-presentation', presentationHoldout, (text) => core.classifyPresentation(text).label);
 const correctionPath = join(root, 'train', 'data', 'ui-corrections.jsonl');
 const correctionRows = readFileSync(correctionPath, 'utf8').trim().split('\n').filter(Boolean).map((line) => JSON.parse(line));
 const correctionResults = correctionRows.map((row) => {
@@ -82,6 +84,7 @@ const correctionResults = correctionRows.map((row) => {
   else if (row.kind === 'block_layout') got = core.classifyAutoUiBlock(row.input).label;
   else if (row.kind === 'summary') got = core.summaryFromMarkdown(row.input);
   else if (row.kind === 'list_layout') got = core.classifyListLayout(row.input).label;
+  else if (row.kind === 'presentation') got = core.classifyPresentation(row.input).label;
   else throw new Error(`unknown ui correction kind: ${row.kind}`);
   return { kind: row.kind, input: row.input, expected: row.label, got, ok: got === row.label };
 });
@@ -104,6 +107,7 @@ const result = {
   link,
   linkLayout,
   tableLayout,
+  presentation,
   uiCorrections,
   gates: {
     blockHoldoutAccuracy: block.accuracy >= 0.99,
@@ -116,6 +120,8 @@ const result = {
     linkLayoutHoldoutMacroF1: linkLayout.macroF1 >= 0.98,
     tableLayoutHoldoutAccuracy: tableLayout.accuracy >= 0.99,
     tableLayoutHoldoutMacroF1: tableLayout.macroF1 >= 0.98,
+    presentationHoldoutAccuracy: presentation.accuracy >= 0.99,
+    presentationHoldoutMacroF1: presentation.macroF1 >= 0.98,
     uiCorrectionsGate: uiCorrections.accuracy >= 1,
   },
 };

@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const core = await import(pathToFileURL(join(root, 'dist', 'auto-ui-core.js')).href);
 const features = await import(pathToFileURL(join(root, 'dist', 'auto-ui-features.js')).href);
-const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, classifyLinkLayout, classifyProgressStage, classifyTableLayout, conciseTitle, sanitizeAutoUiText } = core;
+const { classifyAutoUiBlock, classifyCodeLanguage, classifyLinkPermission, classifyLinkLayout, classifyProgressStage, classifyTableLayout, classifyPresentation, conciseTitle, sanitizeAutoUiText } = core;
 const { extractAutoUiFeatures } = features;
 
 const samples = [
@@ -122,6 +122,19 @@ const tableLayout = tableLayoutSamples.map(([name, text]) => {
   const p = classifyTableLayout(text);
   return { name, text, label: p.label, confidence: p.confidence, margin: p.margin, reason: p.reason };
 });
+const presentationSamples = [
+  ['presentation_lead', '结论\n已完成核心改动，摘要与交付结果如下。'],
+  ['presentation_risk', '风险与回滚\n严重：旧队列阻塞导致写入失败，需立即回滚。'],
+  ['presentation_benefit', '收益\n延迟下降 35%，吞吐提升 20%，收益明显。'],
+  ['presentation_metric', '指标\n| 项 | 值 |\n| --- | --- |\n| p99 | 12% |'],
+  ['presentation_verification', '验证\n- cargo test 13/13 passed\n- readback 校验通过'],
+  ['presentation_action', '下一步\n- 请确认是否回滚\n- 跟进剩余待办与后续行动'],
+  ['presentation_detail', '详情\n背景说明与参考文档，变更历史记录如下。'],
+];
+const presentation = presentationSamples.map(([name, text]) => {
+  const p = classifyPresentation(text);
+  return { name, text, label: p.label, confidence: p.confidence, margin: p.margin, reason: p.reason };
+});
 const payload = {
   source: 'auto-ui',
   samples: golden,
@@ -130,6 +143,7 @@ const payload = {
   titles,
   progressStages,
   tableLayout,
+  presentation,
   sanitize: sanitizeAutoUiText(samples[samples.length - 1][1]),
 };
 writeFileSync(join(root, 'tests', 'golden.json'), JSON.stringify(payload, null, 1) + '\n');

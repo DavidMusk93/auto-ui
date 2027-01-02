@@ -30,12 +30,14 @@ import {
   type AutoUiTableLayout,
   AUTO_UI_LIST_LAYOUT_LABELS,
   type AutoUiListLayout,
+  AUTO_UI_PRESENTATION_LABELS,
+  type AutoUiPresentationLabel,
 } from './auto-ui-features.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_MODEL } from './auto-ui-model.js';
 // @ts-ignore - generated TS module without literal tuple narrowing
 import { AUTO_UI_LANG_MODEL } from './auto-ui-lang-model.js';
-import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode, classifyProgressStageByCode, classifyTableLayoutByCode, classifyListLayoutByCode, conciseTitleByCode, summaryFromMarkdownByCode } from './auto-ui-policies.js';
+import { classifyBlockByCode, classifyLangByCode, classifyLinkByCode, classifyLinkLayoutByCode, classifyProgressStageByCode, classifyTableLayoutByCode, classifyListLayoutByCode, classifyPresentationByCode, conciseTitleByCode, summaryFromMarkdownByCode } from './auto-ui-policies.js';
 
 type TreeNode = number[] | [number, number, TreeNode, TreeNode];
 
@@ -321,6 +323,24 @@ export function classifyListLayout(raw: unknown): AutoUiListLayoutPrediction {
 }
 
 /** Concise header title (<=24 CJK / 48 ASCII chars) from Markdown lead text. */
+export type AutoUiPresentationPrediction = {
+  label: AutoUiPresentationLabel;
+  confidence: number;
+  margin: number;
+  reason: string;
+};
+
+/** Classify a section/card into an adaptive presentation role (lead/risk/.../detail). */
+export function classifyPresentation(raw: unknown): AutoUiPresentationPrediction {
+  const result = classifyPresentationByCode(String(raw ?? ''));
+  return {
+    label: result.label,
+    confidence: Math.round(Math.max(0, Math.min(0.9999, result.confidence)) * 10000) / 10000,
+    margin: Math.round(Math.max(0, Math.min(1, result.margin)) * 10000) / 10000,
+    reason: result.reason,
+  };
+}
+
 export function conciseTitle(raw: unknown, maxChars = 24): string {
   return conciseTitleByCode(String(raw ?? ''), maxChars);
 }
@@ -331,12 +351,12 @@ export function summaryFromMarkdown(raw: unknown, fallback = '', maxChars = 240)
 }
 
 export function autoUiModelInfo(): {
-  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[]; linkLabels: string[]; linkLayoutLabels: string[]; progressStageLabels: string[]; tableLayoutLabels: string[]; listLayoutLabels: string[];
-  blockPolicy: string; langPolicy: string; linkPolicy: string; linkLayoutPolicy: string; tableLayoutPolicy: string; policySourceBytes: number;
+  mode: string; version: number; labels: string[]; features: string[]; langLabels: string[]; linkLabels: string[]; linkLayoutLabels: string[]; progressStageLabels: string[]; tableLayoutLabels: string[]; listLayoutLabels: string[]; presentationLabels: string[];
+  blockPolicy: string; langPolicy: string; linkPolicy: string; linkLayoutPolicy: string; tableLayoutPolicy: string; presentationPolicy: string; policySourceBytes: number;
 } {
   return {
     mode: 'pure-code',
-    version: 8,
+    version: 9,
     labels: LABELS.slice(),
     features: AUTO_UI_FEATURES.slice(),
     langLabels: LANG_LABELS.slice(),
@@ -345,11 +365,13 @@ export function autoUiModelInfo(): {
     progressStageLabels: AUTO_UI_PROGRESS_STAGE_LABELS.slice(),
     tableLayoutLabels: AUTO_UI_TABLE_LAYOUT_LABELS.slice(),
     listLayoutLabels: AUTO_UI_LIST_LAYOUT_LABELS.slice(),
+    presentationLabels: AUTO_UI_PRESENTATION_LABELS.slice(),
     blockPolicy: 'classifyBlockByCode',
     langPolicy: 'classifyLangByCode',
     linkPolicy: 'classifyLinkByCode',
     linkLayoutPolicy: 'classifyLinkLayoutByCode',
     tableLayoutPolicy: 'classifyTableLayoutByCode',
-    policySourceBytes: 26529,
+    presentationPolicy: 'classifyPresentationByCode',
+    policySourceBytes: 33670,
   };
 }

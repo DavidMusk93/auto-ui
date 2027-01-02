@@ -21,3 +21,10 @@
 {"kind": "summary", "input": "## 交付结果\n\n| 仓库 | 分支 |\n| --- | --- |\n| tide/velox | main |", "label": "", "note": "structured-only replies must not duplicate a table as summary"}
 {"kind": "list_layout", "input": "- **mirror 实测**（node00:7540）：\n  - 超时返回 error，rows=0\n  - cancel-to-stop 764ms\n- **TLA 建模**：\n  - baseline pass\n  - 6 mutations fail expectations", "label": "nested_sections", "note": "bold bullet groups with nested evidence become layered section cards"}
 {"kind": "title_policy", "input": "结论：", "label": "", "note": "generic label-only lead must not become the header title; derive it from the first informative line"}
+{"kind": "presentation", "input": "结论\\n已完成升级，结果如下。", "label": "lead", "note": "lead summary role"}
+{"kind": "presentation", "input": "风险与回滚\\n严重：旧队列阻塞导致写入失败，需立即回滚。", "label": "risk", "note": "critical risk gets rose alert role"}
+{"kind": "presentation", "input": "收益\\n延迟下降 35%，吞吐提升 20%。", "label": "benefit", "note": "benefit gets positive teal role"}
+{"kind": "presentation", "input": "指标\\n| 项 | 值 |\\n| --- | --- |\\n| p99 | 12% |", "label": "metric", "note": "metric table role"}
+{"kind": "presentation", "input": "验证\\n- cargo test 13/13 passed\\n- readback 校验通过", "label": "verification", "note": "verification evidence role"}
+{"kind": "presentation", "input": "下一步\\n- 请确认是否回滚\\n- 跟进剩余待办", "label": "action", "note": "actionable next-step role"}
+{"kind": "presentation", "input": "详情\\n背景说明与参考文档，变更历史记录如下。", "label": "detail", "note": "detail/evidence role collapses when long"}

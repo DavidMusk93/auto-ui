@@ -11,6 +11,7 @@ import {
   classifyLinkLayout,
   classifyProgressStage,
   classifyTableLayout,
+  classifyPresentation,
   conciseTitle,
   summaryFromMarkdown,
   classifyListLayout,
@@ -26,6 +27,7 @@ import {
   AUTO_UI_LINK_LAYOUT_LABELS,
   AUTO_UI_PROGRESS_STAGE_LABELS,
   AUTO_UI_TABLE_LAYOUT_LABELS,
+  AUTO_UI_PRESENTATION_LABELS,
 } from '../dist/auto-ui-features.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -44,6 +46,8 @@ test('pure-code policies expose shared labels and feature contract', () => {
   assert.deepEqual(info.linkLayoutLabels, [...AUTO_UI_LINK_LAYOUT_LABELS]);
   assert.deepEqual(info.progressStageLabels, [...AUTO_UI_PROGRESS_STAGE_LABELS]);
   assert.deepEqual(info.tableLayoutLabels, [...AUTO_UI_TABLE_LAYOUT_LABELS]);
+  assert.deepEqual(info.presentationLabels, [...AUTO_UI_PRESENTATION_LABELS]);
+  assert.equal(info.presentationPolicy, 'classifyPresentationByCode');
   assert.equal(info.linkPolicy, 'classifyLinkByCode');
   assert.equal(info.linkLayoutPolicy, 'classifyLinkLayoutByCode');
   assert.equal(info.features.length, 113);
@@ -64,6 +68,24 @@ test('verification bullets stay prose and summary skips structural markdown', ()
     summaryFromMarkdown('## 交付结果\n\n| 仓库 | 分支 |\n| --- | --- |\n| tide/velox | main |', 'fallback'),
     'fallback'
   );
+});
+
+test('adaptive presentation policy separates lead/risk/benefit/metric/verification/action/detail', () => {
+  const samples = [
+    ['lead', '结论\n已完成核心改动，摘要与交付结果如下。'],
+    ['risk', '风险与回滚\n严重：旧队列阻塞导致写入失败，需立即回滚。'],
+    ['benefit', '收益\n延迟下降 35%，吞吐提升 20%，收益明显。'],
+    ['metric', '指标\n| 项 | 值 |\n| --- | --- |\n| p99 | 12% |'],
+    ['verification', '验证\n- cargo test 13/13 passed\n- readback 校验通过'],
+    ['action', '下一步\n- 请确认是否回滚\n- 跟进剩余待办与后续行动'],
+    ['detail', '详情\n背景说明与参考文档，变更历史记录如下。'],
+    ['detail', ''],
+  ];
+  for (const [expected, text] of samples) {
+    const prediction = classifyPresentation(text);
+    assert.equal(prediction.label, expected, `presentation ${text}`);
+    assert.ok(prediction.confidence >= 0.8);
+  }
 });
 
 test('nested bold bullet groups are classified for layered sections', () => {
